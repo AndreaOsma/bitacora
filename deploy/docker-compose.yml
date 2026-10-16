@@ -1,0 +1,39 @@
+# Bitácora autoalojada: una sola imagen (SPA + API + SQLite).
+# Desde este directorio:
+#
+#   cp .env.example .env    # opcional: puerto, zona horaria, ntfy…
+#   docker compose up -d --build
+#
+# Abre http://127.0.0.1:${BITACORA_HTTP_PORT:-8080}/
+#
+# La app NO tiene login propio: si la expones fuera de tu red, ponla detrás de un
+# proxy con autenticación (Authelia, Authentik, Cloudflare Access…) o de una VPN.
+
+services:
+  bitacora:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: ${BITACORA_IMAGE:-bitacora:local}
+    # Solo en este equipo por defecto: la app no tiene login. Para servirla a la red, pon
+    # BITACORA_BIND=0.0.0.0 únicamente si delante hay un proxy con autenticación o una VPN.
+    ports:
+      - "${BITACORA_BIND:-127.0.0.1}:${BITACORA_HTTP_PORT:-8080}:8080"
+    environment:
+      BITACORA_TZ: ${BITACORA_TZ:-Europe/Madrid}
+      BITACORA_NTFY_URL: ${BITACORA_NTFY_URL:-}
+      BITACORA_NTFY_TOKEN: ${BITACORA_NTFY_TOKEN:-}
+      BITACORA_PUBLIC_URL: ${BITACORA_PUBLIC_URL:-}
+      BITACORA_SCHEDULER: ${BITACORA_SCHEDULER:-1}
+    volumes:
+      - bitacora_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  bitacora_data:

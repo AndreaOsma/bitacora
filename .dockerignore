@@ -1,0 +1,16 @@
+node_modules
+dist
+packaging/out
+android
+ios
+mobile/build
+docs
+deploy
+backend/.venv
+backend/.pytest_cache
+backend/data
+backend/tests
+**/__pycache__
+*.db
+.env
+.git
