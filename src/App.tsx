@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AppearanceToggle, type DayNightMode } from "./components/AppearanceToggle";
 import { OutboxBadge } from "./components/OutboxBadge";
 import { Airfield } from "./pages/Airfield";
@@ -17,24 +17,64 @@ import { Progress } from "./pages/Progress";
 import { SettingsPage } from "./pages/Settings";
 import { Theory } from "./pages/Theory";
 import { pathFor, useRoute, type Route } from "./router";
-import { readStored, UiModeContext, writeStored, type UiMode } from "./ui";
+import { readStored, UiModeContext, writeStored } from "./ui";
+import { ChevronDown, CloudSun, Compass, Euro, Icon, IdCard, Library, Map, Menu, NotebookTabs, Plane, PlaneTakeoff, Settings, Target, Wrench } from "./vendor/icons";
 
-// primary: barra inferior en móvil. desktop: fija en la barra superior (el resto, en "Más").
+// primary: barra inferior en móvil. desktop: primero en la barra superior, que enseña todo lo que
+// quepa y solo lo demás va a «Más» (sin «Más» si cabe todo).
 type NavItem = { route: Route; label: string; icon: string; primary?: boolean; desktop?: boolean };
 
+// densidad: no aplica — en una bitácora de vuelo todo es dato de uso diario (decisión de Andrea,
+// 2026-10-30): sin selector mínimo/detalle, siempre todo visible.
+const UI_MODE = "detailed" as const;
+
+/** Cuántos enlaces caben en la barra (el resto, a «Más»). Mide una copia invisible de los enlaces
+ *  y vuelve a medir al cambiar el ancho. */
+function usePriorityNav(count: number) {
+  const navRef = useRef<HTMLElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(count);
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const measure = measureRef.current;
+    if (!nav || !measure) return;
+    const calc = () => {
+      const widths = Array.from(measure.children).map((c) => (c as HTMLElement).getBoundingClientRect().width);
+      const more = widths.pop() ?? 0; // la última copia es «Más»
+      const gap = parseFloat(getComputedStyle(nav).columnGap) || 0;
+      const avail = nav.clientWidth;
+      const total = widths.reduce((sum, w, i) => sum + w + (i ? gap : 0), 0);
+      if (total <= avail) return setVisible(widths.length);
+      let used = 0;
+      let k = 0;
+      for (; k < widths.length; k++) {
+        const next = used + widths[k] + (k ? gap : 0);
+        if (next + gap + more > avail) break;
+        used = next;
+      }
+      setVisible(k);
+    };
+    calc();
+    const ro = new ResizeObserver(calc);
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, [count]);
+  return { navRef, measureRef, visible };
+}
+
 const NAV: NavItem[] = [
-  { route: { name: "home" }, desktop: true, label: "Panel", icon: "🧭", primary: true },
-  { route: { name: "flights" }, desktop: true, label: "Vuelos", icon: "📒", primary: true },
-  { route: { name: "airfield" }, desktop: true, label: "Volar", icon: "🛫", primary: true },
-  { route: { name: "theory" }, desktop: true, label: "Teoría", icon: "📚", primary: true },
-  { route: { name: "progress" }, desktop: true, label: "Progreso", icon: "🎯" },
-  { route: { name: "preflight" }, desktop: true, label: "Prevuelo", icon: "🌤️" },
-  { route: { name: "documents" }, label: "Documentos", icon: "🪪" },
-  { route: { name: "map" }, label: "Mapa", icon: "🗺️" },
-  { route: { name: "mechanics" }, desktop: true, label: "Mecánica", icon: "🔧" },
-  { route: { name: "fleet" }, label: "Flota", icon: "🛩️" },
-  { route: { name: "expenses" }, label: "Gastos", icon: "💶" },
-  { route: { name: "settings" }, label: "Ajustes", icon: "⚙️" },
+  { route: { name: "home" }, desktop: true, label: "Panel", icon: Compass, primary: true },
+  { route: { name: "flights" }, desktop: true, label: "Vuelos", icon: NotebookTabs, primary: true },
+  { route: { name: "airfield" }, desktop: true, label: "Volar", icon: PlaneTakeoff, primary: true },
+  { route: { name: "theory" }, desktop: true, label: "Teoría", icon: Library, primary: true },
+  { route: { name: "progress" }, desktop: true, label: "Progreso", icon: Target },
+  { route: { name: "preflight" }, desktop: true, label: "Prevuelo", icon: CloudSun },
+  { route: { name: "documents" }, label: "Documentos", icon: IdCard },
+  { route: { name: "map" }, label: "Mapa", icon: Map },
+  { route: { name: "mechanics" }, desktop: true, label: "Mecánica", icon: Wrench },
+  { route: { name: "fleet" }, label: "Flota", icon: Plane },
+  { route: { name: "expenses" }, label: "Gastos", icon: Euro },
+  { route: { name: "settings" }, label: "Ajustes", icon: Settings },
 ];
 
 function sectionOf(route: Route): Route["name"] {
@@ -49,11 +89,9 @@ export default function App() {
   const [dayNightMode, setDayNightMode] = useState<DayNightMode>(() =>
     readStored("bitacora-daynight", "auto", ["day", "night", "auto"] as const)
   );
-  const [uiMode, setUiMode] = useState<UiMode>(() => readStored("bitacora-uimode", "minimal", ["minimal", "detailed"] as const));
   const [systemDark, setSystemDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches);
 
   useEffect(() => writeStored("bitacora-daynight", dayNightMode), [dayNightMode]);
-  useEffect(() => writeStored("bitacora-uimode", uiMode), [uiMode]);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
@@ -72,6 +110,11 @@ export default function App() {
   useEffect(() => setMoreOpen(false), [route]);
 
   const current = sectionOf(route);
+  const nav = NAV;
+  const topOrder = [...nav.filter((n) => n.desktop), ...nav.filter((n) => !n.desktop)];
+  const { navRef, measureRef, visible } = usePriorityNav(topOrder.length);
+  const topShown = topOrder.slice(0, visible);
+  const topMore = topOrder.slice(visible);
   const go = (r: Route) => (e: React.MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
@@ -87,48 +130,47 @@ export default function App() {
       onClick={go(item.route)}
     >
       <span aria-hidden className={`${className}__icon`}>
-        {item.icon}
+        <Icon svg={item.icon} />
       </span>
       <span className={`${className}__label`}>{item.label}</span>
     </a>
   );
 
   return (
-    <UiModeContext.Provider value={uiMode}>
-      <div className={`app-shell ${effectiveDark ? "theme-dark" : "theme-light"} mode-${uiMode}`}>
+    <UiModeContext.Provider value={UI_MODE}>
+      <div className={`app-shell ${effectiveDark ? "theme-dark" : "theme-light"} mode-${UI_MODE}`}>
         <a href="#main" className="skip-link">
           Saltar al contenido
         </a>
         <header className="app-header">
-          <a href="/" className="app-header__brand" onClick={go({ name: "home" })}>
-            <span aria-hidden>✈︎</span> Bitácora
+          <a href="/" className="app-header__brand ds-display" onClick={go({ name: "home" })}>
+            <span aria-hidden><Icon svg={Plane} />︎</span> Bitácora
           </a>
-          <nav className="top-nav" aria-label="Secciones">
-            {NAV.filter((n) => n.desktop).map((item) => navLink(item, "top-nav__link"))}
-            <details className={`top-nav__more${NAV.some((n) => !n.desktop && n.route.name === current) ? " is-active" : ""}`}>
-              <summary className="top-nav__link">
-                <span className="top-nav__link__label">Más</span> ▾
-              </summary>
-              <div className="top-nav__menu" onClick={(e) => (e.currentTarget.parentElement as HTMLDetailsElement).removeAttribute("open")}>
-                {NAV.filter((n) => !n.desktop).map((item) => navLink(item, "more-sheet__link"))}
-              </div>
-            </details>
+          <nav className="top-nav" aria-label="Secciones" ref={navRef}>
+            {topShown.map((item) => navLink(item, "top-nav__link"))}
+            {topMore.length > 0 && (
+              <details className={`top-nav__more${topMore.some((n) => n.route.name === current) ? " is-active" : ""}`}>
+                <summary className="top-nav__link">
+                  <span className="top-nav__link__label">Más</span> <Icon svg={ChevronDown} />
+                </summary>
+                <div className="top-nav__menu" onClick={(e) => (e.currentTarget.parentElement as HTMLDetailsElement).removeAttribute("open")}>
+                  {topMore.map((item) => navLink(item, "more-sheet__link"))}
+                </div>
+              </details>
+            )}
+            {/* Copia invisible para medir (no se lee ni se enfoca). */}
+            <div className="top-nav__measure" ref={measureRef} aria-hidden="true">
+              {topOrder.map((item) => (
+                <span key={item.route.name} className="top-nav__link">
+                  <span className="top-nav__link__icon"><Icon svg={item.icon} /></span>
+                  <span className="top-nav__link__label">{item.label}</span>
+                </span>
+              ))}
+              <span className="top-nav__link"><span className="top-nav__link__label">Más</span> <Icon svg={ChevronDown} /></span>
+            </div>
           </nav>
           <div className="app-header__controls">
             <OutboxBadge onOpen={() => navigate({ name: "airfield" })} />
-            <div className="segmented" role="group" aria-label="Densidad de la interfaz">
-              {(["minimal", "detailed"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  className={uiMode === m ? "is-active" : ""}
-                  aria-pressed={uiMode === m}
-                  onClick={() => setUiMode(m)}
-                >
-                  {m === "minimal" ? "Mínimo" : "Detalle"}
-                </button>
-              ))}
-            </div>
             <AppearanceToggle value={dayNightMode} onChange={setDayNightMode} />
           </div>
         </header>
@@ -160,16 +202,16 @@ export default function App() {
         </footer>
 
         <nav className="bottom-nav" aria-label="Secciones principales">
-          {NAV.filter((n) => n.primary).map((item) => navLink(item, "bottom-nav__link"))}
+          {nav.filter((n) => n.primary).map((item) => navLink(item, "bottom-nav__link"))}
           <button
             type="button"
-            className={`bottom-nav__link${!NAV.find((n) => n.primary && n.route.name === current) ? " is-active" : ""}`}
+            className={`bottom-nav__link${!nav.find((n) => n.primary && n.route.name === current) ? " is-active" : ""}`}
             aria-expanded={moreOpen}
             aria-controls="more-sheet"
             onClick={() => setMoreOpen((v) => !v)}
           >
             <span aria-hidden className="bottom-nav__link__icon">
-              ☰
+              <Icon svg={Menu} />
             </span>
             <span className="bottom-nav__link__label">Más</span>
           </button>
@@ -178,7 +220,7 @@ export default function App() {
           <>
             <div className="sheet-backdrop" onClick={() => setMoreOpen(false)} aria-hidden />
             <div id="more-sheet" className="more-sheet" role="menu">
-              {NAV.filter((n) => !n.primary).map((item) => navLink(item, "more-sheet__link"))}
+              {nav.filter((n) => !n.primary).map((item) => navLink(item, "more-sheet__link"))}
             </div>
           </>
         )}

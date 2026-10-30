@@ -126,7 +126,7 @@ export function PrintLogbook({ navigate }: { navigate: Navigate }) {
                         {f.remarks && <div className="muted small">{f.remarks}</div>}
                       </td>
                       <td className="logbook__sig">
-                        {f.instructor_signature ? <img src={f.instructor_signature} alt={`Firma de ${f.instructor || "instructor"}`} /> : f.instructor_signed ? "✓" : ""}
+                        {f.instructor_signature ? <img src={f.instructor_signature} alt={`Firma de ${f.instructor || "instructor"}`} /> : f.instructor_signed ? "Firmado" : ""}
                       </td>
                     </tr>
                   );

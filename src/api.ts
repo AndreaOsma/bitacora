@@ -27,6 +27,8 @@ export type Aircraft = {
   engine_limits: EngineLimit[];
   wing_position: "high" | "low";
   gear_type: "tricycle" | "taildragger";
+  /** Lo que cobra la escuela por hora: cada vuelo crea su gasto solo. */
+  hourly_rate_eur: number | null;
 };
 /** Límite del manual: texto a la vista y, opcionalmente, parámetro y mín/máx numéricos. */
 export type EngineLimit = { name: string; value: string; param?: string | null; min?: number | null; max?: number | null };
@@ -87,11 +89,18 @@ export type Flight = {
   instructor_signature: string | null;
   track_distance_km: number | null;
   track_max_alt_m: number | null;
+  /** null = precio/hora del avión × duración; un importe = ese; 0 = sin gasto (bono). */
+  cost_eur: number | null;
+  /** Lo apuntado en Gastos por este vuelo (solo lectura). */
+  charged_eur: number | null;
+  expense_id: number | null;
 };
 export type FlightIn = Omit<
   Flight,
-  "id" | "has_track" | "has_signature" | "signed_at" | "instructor_signature" | "track_distance_km" | "track_max_alt_m" | "engine_alerts"
+  "id" | "has_track" | "has_signature" | "signed_at" | "instructor_signature" | "track_distance_km" | "track_max_alt_m" | "engine_alerts" | "charged_eur" | "expense_id" | "cost_eur"
 > & {
+  /** Sin poner = precio/hora del avión × duración. */
+  cost_eur?: number | null;
   /** undefined = no tocar la firma guardada; "" = borrarla; data URL PNG = firmar. */
   instructor_signature?: string;
 };
@@ -149,7 +158,23 @@ export type TheorySubject = {
   question_count: number;
   due_count: number;
   accuracy: number | null;
+  topic_count: number;
+  topics_read: number;
 };
+
+/** Tema del temario de una materia (Markdown), para leer antes del test. */
+export type TopicSummary = {
+  id: number;
+  subject_id: number;
+  position: number;
+  title: string;
+  source: string;
+  read_on: string | null;
+  words: number;
+};
+export type Topic = TopicSummary & { body: string };
+export type TopicIn = { subject_id: number; title: string; body: string; source?: string; position?: number | null };
+export type TopicImportItem = { subject: string; title: string; body: string; source?: string };
 
 export type Question = {
   id: number;
@@ -335,7 +360,10 @@ export type Minimums = {
   min_ceiling_ft: number | null;
 };
 
-export type NotificationSettings = { enabled: boolean; topic: string; hour: number; inactivity_days: number };
+/** server: tu servidor ntfy; vacío = el de la instalación (BITACORA_NTFY_URL), si lo hay. */
+export type NotificationSettings = { enabled: boolean; server: string; topic: string; hour: number; inactivity_days: number };
+/** El servidor de la instalación no se enseña: solo si lo hay. El token nunca vuelve del servidor. */
+export type NotificationStatus = { configured: boolean; server: string | null; installation_default: boolean; has_token: boolean };
 
 export type Settings = {
   pilot_name: string;
@@ -358,6 +386,43 @@ export type GoNoGo = {
   weather: Weather;
 };
 
+export type ForecastSlot = { key: string; label: string; status: GoStatus; reason: string; from: string; to: string };
+export type ForecastHour = {
+  time: string;
+  status: GoStatus;
+  reason: string;
+  runway: number | null;
+  /** Frontal (negativo = cola) y cruzado en la mejor pista, en kt. */
+  head_kt: number | null;
+  cross_kt: number | null;
+  wind_kt: number | null;
+  wind_dir: number | null;
+  gust_kt: number | null;
+  wind_1000_kt: number | null;
+  wind_2500_kt: number | null;
+  wind_2500_dir: number | null;
+  visibility_m: number | null;
+  ceiling_ft: number | null;
+  precip_mm: number | null;
+  temp_c: number | null;
+  dew_c: number | null;
+};
+export type ForecastDay = {
+  date: string;
+  sunrise: string;
+  sunset: string;
+  status: GoStatus;
+  reason: string;
+  slots: ForecastSlot[];
+  hours: ForecastHour[];
+};
+export type Forecast = {
+  aerodrome: { id: number; name: string; code: string | null };
+  days: ForecastDay[];
+  /** Días marcados como «vuelo previsto» (desde hoy). */
+  flight_days: string[];
+};
+
 export type ExpenseCategory = "flight" | "block" | "aesa" | "medical" | "exam" | "school" | "material" | "other";
 export type Expense = {
   id: number;
@@ -367,8 +432,10 @@ export type Expense = {
   amount_eur: number;
   minutes: number | null;
   notes: string;
+  /** Gasto creado por un vuelo (coste de la hora): se edita desde el vuelo. */
+  flight_id?: number | null;
 };
-export type ExpenseIn = Omit<Expense, "id">;
+export type ExpenseIn = Omit<Expense, "id" | "flight_id">;
 export type ExpenseSummary = {
   total_eur: number;
   by_category: Partial<Record<ExpenseCategory, number>>;
@@ -476,8 +543,18 @@ export const api = {
       request<{ created: number; skipped: number[] }>("/theory/questions/import", json("POST", items)),
     review: (mode: "due" | "exam", subjectId?: number, limit = 20) =>
       request<Question[]>(`/theory/review?mode=${mode}&limit=${limit}${subjectId ? `&subject_id=${subjectId}` : ""}`),
+    mixedGroups: () => request<{ id: number; title: string; count: number }[]>("/theory/mixed/groups"),
+    mixed: (subjects: number[]) => request<Question[]>(`/theory/review?mode=mixed&limit=10${subjects.length ? `&subjects=${subjects.join(",")}` : ""}`),
     answer: (id: number, chosen_index: number, combo = 0) =>
       request<AnswerResult>(`/theory/questions/${id}/answer`, json("POST", { chosen_index, combo })),
+    topics: (subjectId: number) => request<TopicSummary[]>(`/theory/subjects/${subjectId}/topics`),
+    topic: (id: number) => request<Topic>(`/theory/topics/${id}`),
+    createTopic: (data: TopicIn) => request<Topic>("/theory/topics", json("POST", data)),
+    updateTopic: (id: number, data: TopicIn) => request<Topic>(`/theory/topics/${id}`, json("PUT", data)),
+    deleteTopic: (id: number) => request<void>(`/theory/topics/${id}`, { method: "DELETE" }),
+    markTopicRead: (id: number, read: boolean) => request<TopicSummary>(`/theory/topics/${id}/read`, json("POST", { read })),
+    importTopics: (items: TopicImportItem[]) =>
+      request<{ created: number; skipped: number[] }>("/theory/topics/import", json("POST", items)),
   },
   learn: {
     game: () => request<LearnGame>("/learn/game"),
@@ -535,12 +612,16 @@ export const api = {
     removeSquawk: (id: number) => request<void>(`/mechanics/squawks/${id}`, { method: "DELETE" }),
   },
   goNoGo: (aerodromeId?: number) => request<GoNoGo>(`/go-nogo${aerodromeId ? `?aerodrome_id=${aerodromeId}` : ""}`),
+  forecast: () => request<Forecast>("/forecast"),
+  markFlightDay: (day: string) => request<{ date: string }>(`/flight-days/${day}`, { method: "PUT" }),
+  unmarkFlightDay: (day: string) => request<void>(`/flight-days/${day}`, { method: "DELETE" }),
   expenses: {
     ...crud<Expense, ExpenseIn>("/expenses"),
     summary: () => request<ExpenseSummary>("/expenses/summary"),
   },
   notifications: {
-    status: () => request<{ configured: boolean; server: string | null }>("/notifications/status"),
+    status: () => request<NotificationStatus>("/notifications/status"),
+    setToken: (token: string) => request<void>("/notifications/token", json("PUT", { token })),
     preview: () => request<{ lines: string[] }>("/notifications/preview"),
     test: () => request<{ status: string; topic: string }>("/notifications/test", { method: "POST" }),
   },

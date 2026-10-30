@@ -3,11 +3,12 @@ import { api, type Aircraft } from "../api";
 import { ROTAX_PARTS } from "../content/rotaxParts";
 import { ErrorBox, Loading, useLoad } from "../ui";
 import type { Stroke } from "./EngineScene";
+import { ArrowDown, Book, ChevronsUp, CircleCheck, Flame, Icon, Info, OctagonAlert, Pause, Play, TriangleAlert, Wind, X } from "../vendor/icons";
 
 const EngineScene = lazy(() => import("./EngineScene"));
 
-const STROKE_ICON: Record<Stroke, string> = { admisión: "⬇️", compresión: "⏫", explosión: "💥", escape: "💨" };
-const LEVEL_ICON = { ok: "✓", info: "ℹ", warn: "!", danger: "⛔" } as const;
+const STROKE_ICON: Record<Stroke, string> = { admisión: ArrowDown, compresión: ChevronsUp, explosión: Flame, escape: Wind };
+const LEVEL_ICON = { ok: CircleCheck, info: Info, warn: TriangleAlert, danger: OctagonAlert } as const;
 
 type Props = {
   aircraft: Aircraft;
@@ -80,13 +81,13 @@ export function EngineExplorer({ aircraft, refreshKey, dark, reducedMotion, onLe
                 </span>
               </div>
               {problems.length === 0 ? (
-                <p className="engine__legend-ok">✅ Sin nada raro en el motor</p>
+                <p className="engine__legend-ok"><Icon svg={CircleCheck} /> Sin nada raro en el motor</p>
               ) : (
                 <ul aria-label="Piezas con algo raro">
                   {problems.map((p) => (
                     <li key={p.key}>
                       <button type="button" className={`engine__problem engine__problem--${p.level}`} onClick={() => setSelected(p.key)}>
-                        <span aria-hidden>{LEVEL_ICON[p.level]}</span> <strong>{p.name}:</strong> {p.text}
+                        <Icon svg={LEVEL_ICON[p.level]} /> <strong>{p.name}:</strong> {p.text}
                       </button>
                     </li>
                   ))}
@@ -97,7 +98,7 @@ export function EngineExplorer({ aircraft, refreshKey, dark, reducedMotion, onLe
               <ol className="engine__strokes" aria-label="Tiempo de cada cilindro">
                 {strokes.map((s, i) => (
                   <li key={i} className={s === "explosión" ? "stroke--power" : ""}>
-                    <span aria-hidden>{STROKE_ICON[s]}</span> Cil. {i + 1}: {s}
+                    <Icon svg={STROKE_ICON[s]} /> Cil. {i + 1}: {s}
                   </li>
                 ))}
               </ol>
@@ -106,7 +107,7 @@ export function EngineExplorer({ aircraft, refreshKey, dark, reducedMotion, onLe
         )}
         <div className="engine__controls">
           <button type="button" className="btn btn--sm btn--primary" onClick={() => setPlaying((p) => !p)} aria-pressed={playing}>
-            {playing ? "⏸ Pausa" : "▶ Arrancar"}
+            {playing ? <><Icon svg={Pause} /> Pausa</> : <><Icon svg={Play} /> Arrancar</>}
           </button>
           <label className="range">
             <span>Velocidad</span>
@@ -129,14 +130,14 @@ export function EngineExplorer({ aircraft, refreshKey, dark, reducedMotion, onLe
             <div className="engine__info-head">
               <h3>{info.name}</h3>
               <button type="button" className="btn btn--ghost btn--sm" aria-label="Cerrar ficha" onClick={() => setSelected(null)}>
-                ✕
+                <Icon svg={X} />
               </button>
             </div>
             {live.length > 0 && (
               <ul className="twin__items">
                 {live.map((it, i) => (
                   <li key={i} className={`twin__item twin__item--${it.level}`}>
-                    <span aria-hidden>{LEVEL_ICON[it.level]}</span> {it.text}
+                    <Icon svg={LEVEL_ICON[it.level]} /> {it.text}
                   </li>
                 ))}
               </ul>
@@ -152,7 +153,7 @@ export function EngineExplorer({ aircraft, refreshKey, dark, reducedMotion, onLe
             </p>
             {info.topic && (
               <button type="button" className="btn btn--ghost btn--sm" onClick={() => onLearn(info.topic!)}>
-                📘 Aprende más
+                <Icon svg={Book} /> Aprende más
               </button>
             )}
           </article>

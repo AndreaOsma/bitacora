@@ -8,6 +8,7 @@ import { fmtDate, hhmm, LEVEL_LABEL, ROLE_LABEL } from "../format";
 import type { Navigate } from "../router";
 import { Card, ConfirmDelete, ErrorBox, FormStatus, Loading, Modal, PageHeader, useLoad, useSubmit } from "../ui";
 import { acLabel, adLabel, loadRefs, toFlightIn, type Refs } from "./Flights";
+import { Check, Icon, Signature, TriangleAlert, X } from "../vendor/icons";
 
 type Data = { flight: Flight; refs: Refs; syllabus: SyllabusItem[]; track: TrackPoint[] | null };
 
@@ -106,6 +107,12 @@ export function FlightDetail({ navigate, flightId, dark }: { navigate: Navigate;
           <span className="stat__label">Aterrizajes</span>
           <span className="stat__value">{f.landings}</span>
         </div>
+        {f.charged_eur !== null && (
+          <div className="stat">
+            <span className="stat__label">Coste</span>
+            <span className="stat__value stat__value--sm">{f.charged_eur.toLocaleString("es-ES", { style: "currency", currency: "EUR" })}</span>
+          </div>
+        )}
         {f.track_distance_km !== null && (
           <div className="stat">
             <span className="stat__label">Distancia</span>
@@ -131,7 +138,7 @@ export function FlightDetail({ navigate, flightId, dark }: { navigate: Navigate;
               <>
                 <dt>Instructor</dt>
                 <dd>
-                  {f.instructor || "—"} {f.instructor_signed ? "· ✍️ firmado" : "· pendiente de firma"}
+                  {f.instructor || "—"} {f.instructor_signed ? <>· <Icon svg={Signature} /> firmado</> : "· pendiente de firma"}
                 </dd>
               </>
             )}
@@ -174,7 +181,7 @@ export function FlightDetail({ navigate, flightId, dark }: { navigate: Navigate;
               <ConfirmDelete onConfirm={removeSignature} label="Quitar firma" />
             ) : (
               <button type="button" className="btn btn--primary btn--sm" onClick={() => setSigning(true)}>
-                ✍️ Firmar ahora
+                <Icon svg={Signature} /> Firmar ahora
               </button>
             )
           }
@@ -248,14 +255,14 @@ function FlightRuns({ flightId }: { flightId: number }) {
         {runs.data.map((r) => (
           <li key={r.id} className={`run-result run-result--${r.failed ? "fail" : "ok"}`}>
             <span>
-              {r.failed ? "⚠" : "✓"} <strong>{r.checklist_name}</strong>{" "}
+              <Icon svg={r.failed ? TriangleAlert : Check} /> <strong>{r.checklist_name}</strong>{" "}
               <span className="muted small">{r.failed ? `${r.failed} fallo${r.failed > 1 ? "s" : ""}` : "todo OK"}</span>
             </span>
             {r.results
               .filter((x) => x.ok === false)
               .map((x, i) => (
                 <span key={i} className="small">
-                  ✗ {x.label}
+                  <Icon svg={X} /> {x.label}
                   {x.note && ` — ${x.note}`}
                 </span>
               ))}
@@ -312,10 +319,10 @@ function EngineReadings({ flight }: { flight: Flight }) {
         <ul className="plain-list trend-alerts">
           {flight.engine_alerts.map((a) => (
             <li key={a.param + a.text} className="doc-alert doc-alert--warning engine-alert">
-              <span>⚠ {a.text}</span>
+              <span><Icon svg={TriangleAlert} /> {a.text}</span>
               {flight.aircraft_id && (
                 <button type="button" className="btn btn--ghost btn--sm" disabled={created.has(a.param)} onClick={() => report(a.param, a.text)}>
-                  {created.has(a.param) ? "✓ Creada" : "Crear incidencia"}
+                  {created.has(a.param) ? <><Icon svg={Check} /> Creada</> : "Crear incidencia"}
                 </button>
               )}
             </li>

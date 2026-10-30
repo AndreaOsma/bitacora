@@ -1,11 +1,12 @@
 import { api, type GoStatus } from "../api";
 import { Card, ErrorBox, Loading, useLoad } from "../ui";
+import { CircleCheck, CircleDashed, Icon, OctagonAlert, TriangleAlert } from "../vendor/icons";
 
 const STATUS: Record<GoStatus, { icon: string; title: string }> = {
-  go: { icon: "🟢", title: "Dentro de tus mínimos" },
-  marginal: { icon: "🟡", title: "Marginal: cerca de tus límites" },
-  nogo: { icon: "🔴", title: "Fuera de tus mínimos" },
-  unknown: { icon: "⚪", title: "Sin datos suficientes" },
+  go: { icon: CircleCheck, title: "Dentro de tus mínimos" },
+  marginal: { icon: TriangleAlert, title: "Marginal: cerca de tus límites" },
+  nogo: { icon: OctagonAlert, title: "Fuera de tus mínimos" },
+  unknown: { icon: CircleDashed, title: "Sin datos suficientes" },
 };
 
 /** Semáforo de mínimos personales para el aeródromo base. `compact` = tarjeta del panel. */
@@ -26,7 +27,7 @@ export function GoNoGo({ compact = false, onOpen }: { compact?: boolean; onOpen?
       className={`go-card go-card--${data.status}`}
       title={
         <span className="go-card__title">
-          <span aria-hidden>{s.icon}</span> {compact ? "¿Vuelo hoy?" : s.title}
+          <Icon svg={s.icon} /> {compact ? "¿Vuelo hoy?" : s.title}
         </span>
       }
       actions={
@@ -51,7 +52,7 @@ export function GoNoGo({ compact = false, onOpen }: { compact?: boolean; onOpen?
           {shown.map((c) => (
             <li key={c.key} className={`go-check go-check--${c.status}`}>
               <span className="go-check__label">
-                <span aria-hidden>{STATUS[c.status].icon}</span> {c.label}
+                <Icon svg={STATUS[c.status].icon} /> {c.label}
               </span>
               <span className="go-check__detail">{c.detail}</span>
             </li>

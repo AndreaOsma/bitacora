@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { api, type Metric, type Requirement, type RequirementIn, type SyllabusItem, type SyllabusItemIn } from "../api";
 import { fmtDate, fmtMetric, LEVEL_LABEL, metricIsMinutes, parseDuration, hhmm } from "../format";
 import { Card, ConfirmDelete, ErrorBox, Field, FormStatus, Loading, Modal, PageHeader, ProgressBar, useLoad, useSubmit, useUiMode } from "../ui";
+import { CircleCheck, Icon, Pencil } from "../vendor/icons";
 
 type Data = { reqs: Requirement[]; syllabus: SyllabusItem[]; metrics: Metric[] };
 
@@ -67,7 +68,7 @@ export function Progress() {
                       </label>
                     ) : (
                       <span>
-                        {r.done ? "✅ " : ""}
+                        {r.done ? <><Icon svg={CircleCheck} label="Hecho" /> </> : ""}
                         {r.label}
                       </span>
                     )}
@@ -78,7 +79,7 @@ export function Progress() {
                         </span>
                       )}
                       <button type="button" className="icon-btn" aria-label={`Editar ${r.label}`} onClick={() => setEditingReq(r)}>
-                        ✎
+                        <Icon svg={Pencil} />
                       </button>
                     </span>
                   </div>

@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, downloadUrl, type AnswerResult, type LearnGame, type Question, type QuestionIn, type TheorySubject } from "../api";
+import { api, downloadUrl, type AnswerResult, type LearnGame, type Question, type QuestionIn, type TheorySubject, type Topic, type TopicImportItem, type TopicSummary } from "../api";
+import { Markdown } from "../components/Markdown";
 import { fmtDate } from "../format";
 import { applyAnswerKey, parseAnswerKey, parseQuestionText } from "../lib/questionText";
 import { Card, ConfirmDelete, Empty, ErrorBox, Field, FormStatus, Loading, Modal, PageHeader, useLoad, useSubmit, useUiMode } from "../ui";
+import { BookOpen, Check, CircleCheck, Flame, GraduationCap, Icon, NotebookPen, Repeat, Target, Upload, X, Zap } from "../vendor/icons";
 import {
   ComboFlash,
   EndScreen,
   GameBar,
   Mascot,
+  MixedReviewCard,
   PathView,
   play,
   PlayerFoot,
@@ -34,11 +37,12 @@ const IMPORT_EXAMPLE = `[
   }
 ]`;
 
-type Kind = "lesson" | "due" | "exam" | "subject";
-type Session = { kind: Kind; title: string; subjectId?: number; block?: number; questions: Question[] };
+type Kind = "lesson" | "due" | "exam" | "subject" | "mixed";
+// `groups`: en el repaso mixto, el nombre de la materia de cada pregunta (salta de una a otra).
+type Session = { kind: Kind; title: string; subjectId?: number; block?: number; questions: Question[]; groups?: Record<number, string> };
 type Row = { q: Question; answer: AnswerResult | null; chosen: number | null };
 
-const QUEST_ICON: Record<string, string> = { xp: "⚡", questions: "📝", combo: "🔥", exam: "🎓", checklist: "✅", perfect: "🎯" };
+const QUEST_ICON: Record<string, string> = { xp: Zap, questions: NotebookPen, combo: Flame, exam: GraduationCap, checklist: CircleCheck, perfect: Target };
 
 /** Página de Teoría: camino de lecciones por materia + racha, misiones, práctica y canje. */
 export function Theory() {
@@ -46,9 +50,11 @@ export function Theory() {
   const subjects = useLoad(() => api.theory.subjects(), []);
   const pathQ = useLoad(() => api.learn.path(), []);
   const gameQ = useLoad(() => api.learn.game(), []);
+  const mixedGroups = useLoad(() => api.theory.mixedGroups(), []);
   const settingsQ = useLoad(() => api.settings.get(), []);
   const [session, setSession] = useState<Session | null>(null);
   const [managing, setManaging] = useState<TheorySubject | null>(null);
+  const [reading, setReading] = useState<TheorySubject | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [reward, setReward] = useState<string | null>(null);
   const starting = useSubmit();
@@ -68,6 +74,21 @@ export function Theory() {
     return () => shell?.classList.remove("is-focus");
   }, [session]);
 
+  const startMixed = async (ids: number[]) => {
+    const qs = await starting.run(
+      () =>
+        api.theory.mixed(ids).then((list) => {
+          if (!list.length) throw new Error("Aún no has visto preguntas de esas materias");
+          return list;
+        }),
+      ""
+    );
+    if (!qs) return;
+    starting.reset();
+    const groups = Object.fromEntries((mixedGroups.data ?? []).map((g) => [g.id, g.title]));
+    setSession({ kind: "mixed", title: "Repaso mixto", questions: qs, groups });
+  };
+
   const start = async (kind: Kind, opts: { subjectId?: number; block?: number; title?: string } = {}) => {
     const qs = await starting.run(
       () =>
@@ -75,7 +96,7 @@ export function Theory() {
           ? api.learn.lesson(opts.subjectId!, opts.block!)
           : api.theory.review(kind === "due" ? "due" : "exam", opts.subjectId, kind === "exam" ? 20 : 30)
         ).then((list) => {
-          if (!list.length) throw new Error(kind === "due" ? "Nada pendiente de repaso hoy 🎉" : "No hay preguntas todavía");
+          if (!list.length) throw new Error(kind === "due" ? "Nada pendiente de repaso hoy" : "No hay preguntas todavía");
           return list;
         }),
       ""
@@ -95,6 +116,7 @@ export function Theory() {
         onExit={() => {
           setSession(null);
           void subjects.reload();
+          void mixedGroups.reload();
           void pathQ.reload();
           void gameQ.reload();
         }}
@@ -112,7 +134,7 @@ export function Theory() {
     if (r) {
       play("chest", sounds);
       gameQ.setData(r.game);
-      setReward(`+${r.gems} ✨`);
+      setReward(`+${r.gems} chispas`);
     }
   };
   const badge = async (subjectId: number) => {
@@ -120,7 +142,7 @@ export function Theory() {
     if (r) {
       play("chest", sounds);
       gameQ.setData(r.game);
-      setReward(`🎓 ¡Insignia de materia! +${r.gems} ✨`);
+      setReward(`¡Insignia de materia! +${r.gems} chispas`);
       void pathQ.reload();
     }
   };
@@ -129,7 +151,7 @@ export function Theory() {
     if (g) {
       play("chest", sounds);
       gameQ.setData(g);
-      setReward("🌴 Día libre guardado");
+      setReward("Día libre guardado");
     }
   };
 
@@ -210,21 +232,29 @@ export function Theory() {
 
         <aside className="learn-side">
           {game && <StreakCard game={game} />}
-          {game && <Quests game={game} icons={QUEST_ICON} onClaim={(id) => void claim(id)} />}
+          {mixedGroups.data && (
+            <MixedReviewCard
+              groups={mixedGroups.data}
+              storageKey="bitacora:mixed-off"
+              groupLabel="materias"
+              onStart={(ids) => void startMixed(ids.length === mixedGroups.data!.length ? [] : ids)}
+            />
+          )}
+          {game && mode === "detailed" && <Quests game={game} icons={QUEST_ICON} onClaim={(id) => void claim(id)} />}
           <Card title="Practicar">
             <div className="practice-grid">
               <button type="button" className="practice-btn" disabled={!totalDue} onClick={() => void start("due")}>
-                <span aria-hidden>🔁</span> Repasar ({totalDue})
+                <span aria-hidden><Icon svg={Repeat} /></span> Repasar ({totalDue})
               </button>
               <button type="button" className="practice-btn" disabled={!totalQ} onClick={() => void start("exam")}>
-                <span aria-hidden>🎓</span> Simulacro
+                <span aria-hidden><Icon svg={GraduationCap} /></span> Simulacro
               </button>
               <button type="button" className="practice-btn" onClick={() => setImportOpen(true)}>
-                <span aria-hidden>⬆</span> Importar
+                <span aria-hidden><Icon svg={Upload} /></span> Importar
               </button>
             </div>
           </Card>
-          {game && <Shop game={game} onBuy={() => void buy()} />}
+          {game && mode === "detailed" && <Shop game={game} onBuy={() => void buy()} />}
         </aside>
       </div>
 
@@ -234,7 +264,7 @@ export function Theory() {
             <li key={s.id} className="card subject-card">
               <div className="subject-card__head">
                 <span className="subject-card__code">{s.code}</span>
-                {s.exam_passed_on && <span className="tag tag--ok">✓ Aprobada</span>}
+                {s.exam_passed_on && <span className="tag tag--ok"><Icon svg={Check} /> Aprobada</span>}
               </div>
               <h3>{s.name}</h3>
               <p className="muted small">
@@ -249,6 +279,9 @@ export function Theory() {
               )}
               {s.exam_passed_on && <p className="muted small">Aprobada el {fmtDate(s.exam_passed_on)}</p>}
               <div className="subject-card__actions">
+                <button type="button" className="btn btn--sm" onClick={() => setReading(s)}>
+                  <Icon svg={BookOpen} /> Temario{s.topic_count ? ` ${s.topics_read}/${s.topic_count}` : ""}
+                </button>
                 <button type="button" className="btn btn--ghost btn--sm" disabled={!s.due_count} onClick={() => void start("due", { subjectId: s.id, title: `${s.code} · Repaso` })}>
                   Repasar
                 </button>
@@ -264,6 +297,18 @@ export function Theory() {
         </ul>
       </Card>
 
+      <Modal open={reading !== null} wide title={reading ? `${reading.code} · ${reading.name}` : ""} onClose={() => { setReading(null); void subjects.reload(); }}>
+        {reading && (
+          <TopicsPanel
+            subject={reading}
+            onTest={() => {
+              const s = reading;
+              setReading(null);
+              void start("subject", { subjectId: s.id, title: `${s.code} · Test` });
+            }}
+          />
+        )}
+      </Modal>
       <Modal open={managing !== null} title={managing ? `${managing.code} · ${managing.name}` : ""} onClose={() => { setManaging(null); void subjects.reload(); void pathQ.reload(); }}>
         {managing && <SubjectManager subject={managing} onChanged={() => { void subjects.reload(); void pathQ.reload(); }} />}
       </Modal>
@@ -320,12 +365,12 @@ function QuizSession({ session, sounds: soundsInit, gameBefore, onExit }: { sess
         const r = await api.learn.completeLesson(session.subjectId, session.block, firstOkRef.current, total, Math.round((Date.now() - startedAt.current) / 1000));
         setXp((x) => x + r.xp);
         setGameAfter(r.game);
-        if (r.badge_available) setNote("🏅 ¡Materia terminada! Recoge su insignia en el camino.");
+        if (r.badge_available) setNote("¡Materia terminada! Recoge su insignia en el camino.");
       } else if (isExam) {
         const r = await api.learn.completeExam(correct, total);
         setXp((x) => x + r.xp);
         setGameAfter(r.game);
-        setNote(r.passed ? "Buen nivel para el examen. ✈️" : "Sigue repasando las que fallaste.");
+        setNote(r.passed ? "Buen nivel para el examen." : "Sigue repasando las que fallaste.");
       } else {
         setGameAfter(await api.learn.game());
       }
@@ -423,7 +468,7 @@ function QuizSession({ session, sounds: soundsInit, gameBefore, onExit }: { sess
             {rows.map((r, i) => (
               <li key={i} className={r.answer?.correct ? "is-ok" : "is-ko"}>
                 <div className="exam-results__q">
-                  <span aria-hidden>{r.answer?.correct ? "✓" : "✗"}</span> {r.q.text}
+                  <Icon svg={r.answer?.correct ? Check : X} /> {r.q.text}
                 </div>
                 {!r.answer?.correct && r.answer && (
                   <div className="small">
@@ -453,6 +498,7 @@ function QuizSession({ session, sounds: soundsInit, gameBefore, onExit }: { sess
       <main className="lp-body">
         <section className="lp-card">
           {current.retry && <p className="lp-kicker lp-kicker--again">Otra vez: esta se te resistió</p>}
+          {session.groups?.[q.subject_id] && <p className="lp-kicker">{session.groups[q.subject_id]}</p>}
           <h1 className="lp-instruction">Selecciona la respuesta correcta</h1>
           <QuestionBubble mascot="oso" mood={answer ? (answer.correct ? "cheer" : "sad") : "think"}>
             <p className="lp-prompt">{q.text}</p>
@@ -473,7 +519,7 @@ function QuizSession({ session, sounds: soundsInit, gameBefore, onExit }: { sess
             })}
           </div>
           {error && <ErrorBox message={error} />}
-          {q.source && <p className="lp-source detail-only">📖 {q.source}</p>}
+          {q.source && <p className="lp-source detail-only"><Icon svg={BookOpen} /> {q.source}</p>}
         </section>
       </main>
       <PlayerFoot result={result}>
@@ -481,7 +527,7 @@ function QuizSession({ session, sounds: soundsInit, gameBefore, onExit }: { sess
           <>
             <div className="lp-verdict" role="status" aria-live="polite">
               <p className="lp-verdict__title">
-                <span aria-hidden>{answer.correct ? "✔" : "✖"}</span> {answer.correct ? praise : "Respuesta correcta:"}
+                <Icon svg={answer.correct ? Check : X} /> {answer.correct ? praise : "Respuesta correcta:"}
               </p>
               {!answer.correct && <p className="lp-verdict__solution">{q.options[answer.correct_index]}</p>}
               {answer.explanation && <p className="lp-verdict__fb">{answer.explanation}</p>}
@@ -599,7 +645,7 @@ function QuestionForm({ subjectId, question, onDone, onCancel }: { subjectId: nu
                   })
                 }
               >
-                ✕
+                <Icon svg={X} />
               </button>
             )}
           </div>
@@ -707,7 +753,7 @@ function TextImport({ subjects, onDone }: { subjects: TheorySubject[]; onDone: (
           <ol type="A">
             {ready[0].options.map((o, i) => (
               <li key={i} className={i === ready[0].correct_index ? "text-ok" : ""}>
-                {o} {i === ready[0].correct_index && "✓"}
+                {o} {i === ready[0].correct_index && <Icon svg={Check} label="Correcta" />}
               </li>
             ))}
           </ol>
@@ -766,6 +812,163 @@ function JsonImport({ onDone }: { onDone: () => void }) {
         <button type="submit" className="btn btn--primary" disabled={!text.trim() || state.status === "loading"}>
           Importar
         </button>
+      </div>
+      <FormStatus state={state} />
+    </form>
+  );
+}
+
+
+// ---------- Temario: temas para leer antes del test ----------
+
+const readMinutes = (words: number) => Math.max(1, Math.round(words / 200));
+
+/** Temario de una materia: lista de temas, lector, editor e importación (cada piloto sube el suyo). */
+function TopicsPanel({ subject, onTest }: { subject: TheorySubject; onTest: () => void }) {
+  const list = useLoad(() => api.theory.topics(subject.id), [subject.id]);
+  const [open, setOpen] = useState<Topic | null>(null);
+  const [editing, setEditing] = useState<Topic | "new" | null>(null);
+  const [importing, setImporting] = useState(false);
+  const { state, run } = useSubmit();
+  const topics = list.data ?? [];
+
+  const read = async (t: TopicSummary) => {
+    const full = await run(() => api.theory.topic(t.id), "");
+    if (full) setOpen(full);
+  };
+  const toggleRead = async (t: Topic) => {
+    const res = await run(() => api.theory.markTopicRead(t.id, !t.read_on), t.read_on ? "Marcado como no leído" : "¡Tema leído!");
+    if (res) { setOpen({ ...t, read_on: res.read_on }); void list.reload(); }
+  };
+
+  if (editing) {
+    return <TopicForm subjectId={subject.id} topic={editing === "new" ? null : editing}
+      onCancel={() => setEditing(null)}
+      onDone={(t) => { setEditing(null); void list.reload(); if (t) setOpen(t); }} />;
+  }
+  if (importing) return <TopicImport onDone={() => { setImporting(false); void list.reload(); }} />;
+
+  if (open) {
+    const idx = topics.findIndex((t) => t.id === open.id);
+    const next = idx >= 0 ? topics[idx + 1] : undefined;
+    return (
+      <article className="topic-reader" aria-labelledby="topic-title">
+        <button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(null)}>‹ Temas</button>
+        <h3 id="topic-title" className="topic-reader__title">{open.title}</h3>
+        <p className="muted small">{readMinutes(open.words)} min de lectura{open.source ? ` · ${open.source}` : ""}</p>
+        <Markdown text={open.body} />
+        <div className="form-actions topic-reader__actions">
+          <button type="button" className={`btn${open.read_on ? " btn--ghost" : " btn--primary"}`} onClick={() => void toggleRead(open)}>
+            {open.read_on ? <><Icon svg={Check} /> Leído</> : "Marcar como leído"}
+          </button>
+          {next ? (
+            <button type="button" className="btn" onClick={() => void read(next)}>Siguiente: {next.title} ›</button>
+          ) : (
+            <button type="button" className="btn" onClick={onTest} disabled={!subject.question_count}><Icon svg={Target} /> Hacer el test de {subject.code}</button>
+          )}
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditing(open)}>Editar</button>
+        </div>
+        <FormStatus state={state} />
+      </article>
+    );
+  }
+
+  return (
+    <div className="topics">
+      {list.loading && !list.data ? <Loading /> : list.error ? <ErrorBox message={list.error} onRetry={list.reload} /> : topics.length === 0 ? (
+        <Empty icon={BookOpen} title="Esta materia aún no tiene temario">
+          Escribe tus apuntes o importa un temario (JSON) para leerlo antes de los tests.
+        </Empty>
+      ) : (
+        <>
+          <p className="muted small">{topics.filter((t) => t.read_on).length} de {topics.length} leídos · léelos en orden y luego haz el test.</p>
+          <ol className="topic-list">
+            {topics.map((t) => (
+              <li key={t.id}>
+                <button type="button" className="list-row topic-row" onClick={() => void read(t)}>
+                  <span className={`topic-row__check${t.read_on ? " is-done" : ""}`} aria-hidden>{t.read_on ? <Icon svg={Check} /> : ""}</span>
+                  <span className="topic-row__title">{t.title}</span>
+                  <span className="muted small">{readMinutes(t.words)} min{t.read_on ? " · leído" : ""}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      <div className="form-actions">
+        <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditing("new")}>＋ Nuevo tema</button>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={() => setImporting(true)}><Icon svg={Upload} /> Importar temario</button>
+        <button type="button" className="btn btn--primary" onClick={onTest} disabled={!subject.question_count}><Icon svg={Target} /> Test de {subject.code}</button>
+      </div>
+      <FormStatus state={state} />
+    </div>
+  );
+}
+
+function TopicForm({ subjectId, topic, onDone, onCancel }: { subjectId: number; topic: Topic | null; onDone: (t: Topic | null) => void; onCancel: () => void }) {
+  const [title, setTitle] = useState(topic?.title ?? "");
+  const [body, setBody] = useState(topic?.body ?? "");
+  const { state, run } = useSubmit();
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const data = { subject_id: subjectId, title, body, source: topic?.source ?? "" };
+    const saved = await run(() => (topic ? api.theory.updateTopic(topic.id, data) : api.theory.createTopic(data)), "Tema guardado");
+    if (saved) onDone(saved);
+  };
+  const remove = async () => {
+    if (!topic) return;
+    const ok = await run(() => api.theory.deleteTopic(topic.id), "Tema borrado");
+    if (ok !== undefined) onDone(null);
+  };
+  return (
+    <form className="form" onSubmit={submit}>
+      <Field label="Título">{(id) => <input id={id} required maxLength={160} value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
+      <Field label="Texto" hint="Markdown: # Título, **negrita**, - listas, | tablas |" wide>
+        {(id) => <textarea id={id} rows={14} maxLength={60000} value={body} onChange={(e) => setBody(e.target.value)} />}
+      </Field>
+      <div className="form-actions">
+        {topic && <ConfirmDelete onConfirm={() => void remove()} />}
+        <button type="button" className="btn btn--ghost" onClick={onCancel}>Cancelar</button>
+        <button type="submit" className="btn btn--primary" disabled={state.status === "loading" || !title.trim()}>
+          {state.status === "loading" ? "Guardando…" : "Guardar"}
+        </button>
+      </div>
+      <FormStatus state={state} />
+    </form>
+  );
+}
+
+const TOPIC_EXAMPLE = `[
+  { "subject": "MET", "title": "La atmósfera", "body": "# Capas\n\nLa **troposfera** llega hasta…", "source": "Mis apuntes" }
+]`;
+
+function TopicImport({ onDone }: { onDone: () => void }) {
+  const [raw, setRaw] = useState("");
+  const { state, run } = useSubmit();
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    let items: TopicImportItem[];
+    try {
+      items = JSON.parse(raw);
+      if (!Array.isArray(items)) throw new Error();
+    } catch {
+      await run(() => Promise.reject(new Error("No es un JSON válido: debe ser una lista de temas como el ejemplo")));
+      return;
+    }
+    const res = await run(() => api.theory.importTopics(items));
+    if (res) {
+      await run(async () => res, `${res.created} temas importados${res.skipped.length ? ` · ${res.skipped.length} con materia desconocida` : ""}`);
+      if (res.created) onDone();
+    }
+  };
+  return (
+    <form className="form" onSubmit={submit}>
+      <Field label="Temario en JSON" hint="subject = código de la materia (LAW, MET, NAV…)" wide>
+        {(id) => <textarea id={id} rows={10} placeholder={TOPIC_EXAMPLE} value={raw} onChange={(e) => setRaw(e.target.value)} />}
+      </Field>
+      <div className="form-actions">
+        <button type="button" className="btn btn--ghost" onClick={onDone}>Cancelar</button>
+        <button type="submit" className="btn btn--primary" disabled={state.status === "loading" || !raw.trim()}>Importar</button>
       </div>
       <FormStatus state={state} />
     </form>

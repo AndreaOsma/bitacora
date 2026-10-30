@@ -36,7 +36,7 @@ Apuntas tus vuelos desde el móvil en el propio aeródromo (incluso sin cobertur
 ## Qué hace
 
 **En el aeródromo**
-- **Modo Volar:** botones grandes para puesta en marcha, despegue, aterrizaje y parada; contador de tomas y "toma y despegue"; la pantalla no se apaga. El vuelo en curso sobrevive aunque cierres la app.
+- **Modo Volar:** botones grandes para puesta en marcha, despegue, aterrizaje y parada; contador de tomas y "toma y despegue"; la pantalla no se apaga. El vuelo en curso sobrevive aunque cierres la app. Abajo, plegado, el alfabeto aeronáutico OACI (con cómo se dice cada letra y los números en inglés) y un campo para deletrear matrículas o indicativos.
 - **Sin cobertura:** se instala como app (PWA) y abre con tus últimos datos. Los vuelos guardados sin red se suben solos al recuperarla, sin duplicarse.
 - **Checklists en el momento justo:** al poner en marcha te ofrece la de antes de despegar; en vuelo, la de aproximación y un botón directo a la de fallo de motor tras el despegue.
 - **Firma del instructor** con el dedo, en el mismo móvil, al acabar la clase.
@@ -55,6 +55,7 @@ Apuntas tus vuelos desde el móvil en el propio aeródromo (incluso sin cobertur
 
 **Antes de volar**
 - **¿Vuelo hoy?:** compara el METAR con las pistas de tu aeródromo y con **tus mínimos personales** (viento, rachas, cruzado, cola, visibilidad y techo), y se pone en rojo si tienes el médico u otro documento caducado.
+- **Previsión 7 días:** dentro de «¿Vuelo hoy?», el semáforo por franjas (mañana, mediodía, tarde, entre orto y ocaso) de hoy y los 6 días siguientes con tus mínimos y el motivo de cada franja, con la previsión por horas de [Open-Meteo](https://open-meteo.com) (sin clave). Un dato que falta cuenta como ámbar, nunca como verde. Puedes marcar un día como «vuelo previsto» y ágora te avisa la víspera si todo está en rojo. Enlaces a NOTAM (ENAIRE INSIGNIA, AIS España); la decisión es siempre del instructor y del piloto.
 - **Checklists por fase:** prevuelo, antes de arrancar, arranque, rodaje, antes de despegar, despegue, aproximación, después de aterrizar, parada y emergencia. Incluye un pack genérico para multieje con Rotax 912 que adaptas al manual de tu avión (la de tu avión manda sobre la genérica).
 - METAR y TAF, calculadora de viento cruzado, masa y centrado y combustible.
 
@@ -127,6 +128,7 @@ Todas son opcionales. Compose las lee de `deploy/.env` ([ejemplo](deploy/.env.ex
 | `BITACORA_NTFY_AUTH_FILE` | *(vacío)* | Alternativa al token: ruta a un fichero `usuario:contraseña` (p. ej. un secreto montado) |
 | `BITACORA_PUBLIC_URL` | *(vacío)* | URL de tu instalación: tocar la notificación abre la app |
 | `BITACORA_SCHEDULER` | `1` | `0` desactiva las tareas en segundo plano |
+| `BITACORA_OPEN_METEO_URL` | `https://api.open-meteo.com/v1/forecast` | Fuente de la previsión de 7 días |
 | `DATABASE_URL` | `sqlite:////data/bitacora.db` | Base de datos (SQLAlchemy) |
 
 <a id="seguridad"></a>

@@ -79,6 +79,7 @@ class AircraftIn(BaseModel):
     engine_limits: list[EngineLimit] = Field(default_factory=list, max_length=30)
     wing_position: Literal["high", "low"] = "high"
     gear_type: Literal["tricycle", "taildragger"] = "tricycle"
+    hourly_rate_eur: Optional[float] = Field(default=None, ge=0, le=10_000)
 
     @field_validator("registration")
     @classmethod
@@ -168,6 +169,8 @@ class FlightIn(BaseModel):
     instructor_signature: Optional[str] = None
     # Lecturas de motor opcionales (ver engine.PARAMS).
     engine_data: Optional[dict[str, Optional[float]]] = None
+    # None = precio/hora del avión × duración; un importe = ese; 0 = sin gasto.
+    cost_eur: Optional[float] = Field(default=None, ge=0, le=100_000)
 
     @field_validator("engine_data")
     @classmethod
@@ -239,6 +242,9 @@ class FlightOut(ORM):
     instructor_signature: Optional[str] = None
     track_distance_km: Optional[float] = None
     track_max_alt_m: Optional[float] = None
+    cost_eur: Optional[float] = None
+    charged_eur: Optional[float] = None  # lo apuntado en Gastos por este vuelo
+    expense_id: Optional[int] = None
 
 
 # ---------- Progreso ----------
@@ -303,6 +309,8 @@ class TheorySubjectOut(ORM):
     due_count: int = 0
     accuracy: Optional[float] = None
     badge_claimed: bool = False
+    topic_count: int = 0
+    topics_read: int = 0
 
 
 class TheorySubjectPatch(BaseModel):
@@ -344,6 +352,41 @@ class AnswerIn(BaseModel):
     chosen_index: int = Field(ge=0, le=5)
     # Aciertos seguidos en la sesión (para la misión de racha de aciertos).
     combo: int = Field(default=0, ge=0, le=1000)
+
+
+# ---------- Temario ----------
+
+class TopicIn(BaseModel):
+    subject_id: int = Field(ge=1)
+    title: str = Field(min_length=1, max_length=160)
+    body: str = Field(default="", max_length=60_000)  # Markdown
+    source: str = Field(default="", max_length=160)
+    position: Optional[int] = Field(default=None, ge=0, le=10_000)
+
+
+class TopicSummary(ORM):
+    id: int
+    subject_id: int
+    position: int
+    title: str
+    source: str
+    read_on: Optional[date]
+    words: int = 0
+
+
+class TopicOut(TopicSummary):
+    body: str
+
+
+class TopicReadIn(BaseModel):
+    read: bool = True
+
+
+class TopicImportItem(BaseModel):
+    subject: str = Field(min_length=1, max_length=16)  # código de materia (LAW, MET…)
+    title: str = Field(min_length=1, max_length=160)
+    body: str = Field(min_length=1, max_length=60_000)
+    source: str = Field(default="", max_length=160)
 
 
 class QuestionImportItem(BaseModel):
@@ -401,6 +444,8 @@ class Minimums(BaseModel):
 
 class NotificationSettings(BaseModel):
     enabled: bool = False
+    # Servidor ntfy propio (p. ej. https://ntfy.sh). Vacío = el de la instalación (BITACORA_NTFY_URL).
+    server: str = Field(default="", max_length=300, pattern=r"^(https?://[^\s/?#]+(/[^\s?#]*)?)?$")
     topic: str = Field(default="bitacora", pattern=r"^[A-Za-z0-9_-]{1,64}$")
     hour: int = Field(default=9, ge=0, le=23)
     inactivity_days: int = Field(default=14, ge=1, le=365)
@@ -432,6 +477,7 @@ class ExpenseIn(BaseModel):
 
 class ExpenseOut(ExpenseIn, ORM):
     id: int
+    flight_id: Optional[int] = None
 
 
 # ---------- Mecánica ----------

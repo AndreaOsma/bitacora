@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { api, downloadUrl, type Category, type Minimums, type Settings } from "../api";
 import { CATEGORY_LABEL, hhmm, parseDuration } from "../format";
 import { Card, ErrorBox, Field, FormStatus, Loading, PageHeader, useLoad, useSubmit } from "../ui";
+import { Icon, TriangleAlert } from "../vendor/icons";
 
 const MINIMUM_FIELDS: { key: keyof Minimums; label: string; unit: string }[] = [
   { key: "max_wind_kt", label: "Viento medio máx.", unit: "kt" },
@@ -185,26 +186,75 @@ function NotificationsCard({ form, setForm }: { form: Settings; setForm: (s: Set
   const status = useLoad(() => api.notifications.status(), []);
   const preview = useLoad(() => api.notifications.preview(), []);
   const test = useSubmit();
+  const saveToken = useSubmit();
+  const [token, setToken] = useState("");
   const n = form.notifications;
+  const st = status.data;
+  const storeToken = async (value: string, message: string) => {
+    await saveToken.run(() => api.notifications.setToken(value), message);
+    setToken("");
+    status.reload();
+  };
   const set = (patch: Partial<Settings["notifications"]>) => setForm({ ...form, notifications: { ...n, ...patch } });
 
   return (
     <Card title="Avisos por ntfy">
-      {status.data && !status.data.configured && (
-        <p className="doc-alert doc-alert--warning">⚠ ntfy no está configurado en el servidor (BITACORA_NTFY_URL): los avisos no se enviarán.</p>
+      {st && !st.configured && !n.server && (
+        <p className="doc-alert doc-alert--warning" role="status">
+          <Icon svg={TriangleAlert} /> Pon abajo tu servidor de ntfy (por ejemplo https://ntfy.sh) para recibir los avisos.
+        </p>
       )}
       <p className="muted small">
         Un resumen al día con lo que importa: caducidades, días sin volar, preguntas pendientes y vigencia. Suscríbete en la app de ntfy al
         topic <code>{n.topic}</code>
-        {status.data?.server && (
+        {st?.server ? (
           <>
             {" "}
-            de <code>{status.data.server.replace(/^https?:\/\//, "")}</code>
+            de <code>{st.server.replace(/^https?:\/\//, "")}</code>
           </>
+        ) : (
+          st?.installation_default && " del servidor de esta instalación"
         )}
         . En un servidor público como ntfy.sh, usa un topic difícil de adivinar.
       </p>
       <div className="form-grid">
+        <Field
+          label="Servidor ntfy"
+          hint={st?.installation_default ? "Vacío: el de esta instalación." : "Por ejemplo https://ntfy.sh o el tuyo."}
+          wide
+        >
+          {(id) => (
+            <input
+              id={id}
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              placeholder="https://ntfy.sh"
+              pattern="https?://.+"
+              value={n.server}
+              onChange={(e) => set({ server: e.target.value.trim() })}
+            />
+          )}
+        </Field>
+        <Field
+          label="Token de acceso (opcional)"
+          hint={st?.has_token ? "Guardado. Escribe otro para cambiarlo. Solo se usa con tu servidor." : "Un token «tk_…» o «usuario:contraseña». Solo se usa con tu servidor."}
+          wide
+        >
+          {(id) => (
+            <div className="toolbar">
+              <input id={id} type="password" autoComplete="off" spellCheck={false} placeholder={st?.has_token ? "••••••••" : "tk_…"} value={token} onChange={(e) => setToken(e.target.value)} />
+              <button type="button" className="btn btn--ghost btn--sm" disabled={!token.trim() || saveToken.state.status === "loading"} onClick={() => storeToken(token.trim(), "Token guardado")}>
+                Guardar token
+              </button>
+              {st?.has_token && (
+                <button type="button" className="btn btn--ghost btn--sm" disabled={saveToken.state.status === "loading"} onClick={() => storeToken("", "Token quitado")}>
+                  Quitar
+                </button>
+              )}
+            </div>
+          )}
+        </Field>
         <label className="check">
           <input type="checkbox" checked={n.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
           Activar resumen diario
@@ -248,8 +298,9 @@ function NotificationsCard({ form, setForm }: { form: Settings; setForm: (s: Set
         >
           Enviar prueba
         </button>
-        <span className="muted small">Guarda los ajustes antes de probar un topic nuevo.</span>
+        <span className="muted small">Guarda los ajustes antes de probar un servidor o un topic nuevo.</span>
       </div>
+      <FormStatus state={saveToken.state} />
       <FormStatus state={test.state} />
     </Card>
   );

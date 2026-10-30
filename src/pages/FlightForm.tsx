@@ -6,6 +6,7 @@ import { EngineFields } from "../components/EngineFields";
 import { fromEngineData, toEngineData } from "../lib/engineParams";
 import { ErrorBox, Field, FormStatus, Loading, PageHeader, useLoad, useSubmit, useUiMode } from "../ui";
 import { loadRefs, toFlightIn, type Refs } from "./Flights";
+import { ChevronDown, ChevronRight, Icon } from "../vendor/icons";
 
 type FormData = { refs: Refs; syllabus: SyllabusItem[]; initial: FlightIn };
 
@@ -28,6 +29,7 @@ const EMPTY: FlightIn = {
   lesson_notes: "",
   exercises: [],
   engine_data: null,
+  cost_eur: null,
 };
 
 async function loadForm(flightId?: number): Promise<FormData> {
@@ -68,6 +70,7 @@ function FlightFormInner({ data, navigate, flightId }: { data: FormData; navigat
   const [showExercises, setShowExercises] = useState(data.initial.exercises.length > 0);
   const [engine, setEngine] = useState<Record<string, string>>(() => fromEngineData(data.initial.engine_data));
   const [showEngine, setShowEngine] = useState(Boolean(data.initial.engine_data));
+  const [costText, setCostText] = useState(data.initial.cost_eur != null ? String(data.initial.cost_eur).replace(".", ",") : "");
   const { state, run } = useSubmit();
 
   const set = <K extends keyof FlightIn>(key: K, value: FlightIn[K]) => setForm((f) => ({ ...f, [key]: value }));
@@ -98,10 +101,19 @@ function FlightFormInner({ data, navigate, flightId }: { data: FormData; navigat
   const durationMinutes = parseDuration(durationText);
   const durationInvalid = durationText !== "" && (durationMinutes === null || durationMinutes <= 0);
 
+  // Coste: vacío = precio/hora del avión × duración (el gasto se crea solo); un importe = ese; 0 = sin gasto.
+  const aircraft = data.refs.aircraft.find((a) => a.id === form.aircraft_id);
+  const rate = aircraft?.hourly_rate_eur ?? null;
+  const autoCost = rate && durationMinutes ? Math.round((rate * durationMinutes) / 60 * 100) / 100 : null;
+  const costValue = costText.trim() === "" ? null : Number(costText.replace(",", "."));
+  const costInvalid = costValue !== null && (!Number.isFinite(costValue) || costValue < 0);
+  const eur = (n: number) => n.toLocaleString("es-ES", { style: "currency", currency: "EUR" });
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!durationMinutes) return;
-    const payload = { ...form, duration_min: durationMinutes, engine_data: toEngineData(engine) };
+    if (costInvalid) return;
+    const payload = { ...form, duration_min: durationMinutes, engine_data: toEngineData(engine), cost_eur: costValue };
     const saved = await run(
       () => (flightId ? api.flights.update(flightId, payload) : api.flights.create(payload)),
       "Vuelo guardado"
@@ -196,6 +208,21 @@ function FlightFormInner({ data, navigate, flightId }: { data: FormData; navigat
               </div>
             )}
           </Field>
+          <Field
+            label="Coste (€)"
+            hint={
+              costInvalid
+                ? "Pon un importe (p. ej. 120 o 95,50)"
+                : autoCost !== null
+                  ? `Vacío = ${eur(autoCost)} (${eur(rate!)}/h de ${aircraft!.registration}) · 0 = sin gasto (bono)`
+                  : "Pon el precio por hora del avión en Flota y se calcula solo · 0 = sin gasto"
+            }
+          >
+            {(id) => (
+              <input id={id} inputMode="decimal" placeholder={autoCost !== null ? String(autoCost).replace(".", ",") : "—"} aria-invalid={costInvalid}
+                value={costText} onChange={(e) => setCostText(e.target.value)} />
+            )}
+          </Field>
         </div>
 
         <fieldset className="role-picker">
@@ -228,7 +255,7 @@ function FlightFormInner({ data, navigate, flightId }: { data: FormData; navigat
 
         <div className="exercises">
           <button type="button" className="btn btn--ghost btn--sm" aria-expanded={showExercises} onClick={() => setShowExercises((v) => !v)}>
-            {showExercises ? "▾" : "▸"} Ejercicios del programa ({form.exercises.length})
+            <Icon svg={showExercises ? ChevronDown : ChevronRight} /> Ejercicios del programa ({form.exercises.length})
           </button>
           {showExercises &&
             phases.map(([phase, items]) => (
@@ -258,9 +285,9 @@ function FlightFormInner({ data, navigate, flightId }: { data: FormData; navigat
             ))}
         </div>
 
-        <div className="exercises">
+        <div className="exercises" hidden={mode === "minimal" && !showEngine}>
           <button type="button" className="btn btn--ghost btn--sm" aria-expanded={showEngine} onClick={() => setShowEngine((v) => !v)}>
-            {showEngine ? "▾" : "▸"} Parámetros de motor (opcional)
+            <Icon svg={showEngine ? ChevronDown : ChevronRight} /> Parámetros de motor (opcional)
           </button>
           {showEngine && <EngineFields values={engine} onChange={setEngine} />}
         </div>
@@ -276,7 +303,7 @@ function FlightFormInner({ data, navigate, flightId }: { data: FormData; navigat
           <button type="button" className="btn btn--ghost" onClick={() => (flightId ? navigate({ name: "flight", id: flightId }) : navigate({ name: "flights" }))}>
             Cancelar
           </button>
-          <button type="submit" className="btn btn--primary" disabled={state.status === "loading" || !durationMinutes || durationInvalid}>
+          <button type="submit" className="btn btn--primary" disabled={state.status === "loading" || !durationMinutes || durationInvalid || costInvalid}>
             {state.status === "loading" ? "Guardando…" : "Guardar vuelo"}
           </button>
         </div>

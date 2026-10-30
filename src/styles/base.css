@@ -1,77 +1,50 @@
-/* Bitácora — glass, mobile-first. Tokens en :root (claro) y .theme-dark (noche). */
+/* Bitácora — glass, mobile-first. Estética común del homelab (src/vendor/design-system, importado en
+   main.tsx antes que esta hoja): aquí solo se apuntan las variables propias a --ds-*. light-dark()
+   sigue a color-scheme, que fija el tema de abajo. Identidad: azul de cabina + ámbar de baliza. */
 :root {
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --primary: #1f6fd1;
-  --primary-strong: #1858a8;
-  --primary-ink: #ffffff;
+  --ds-accent: light-dark(#1f6fd1, #5598e7);
+  --primary: var(--ds-accent);
+  --primary-strong: light-dark(#1858a8, #86b6ef);
+  --primary-ink: var(--ds-on-accent);
   --accent: #eda100;
-  --gradient: linear-gradient(135deg, #2a78d6 0%, #1c5cab 100%);
-  --sky: radial-gradient(1200px 600px at 10% -10%, rgba(42, 120, 214, 0.18), transparent 60%),
-    radial-gradient(900px 500px at 110% 10%, rgba(237, 161, 0, 0.1), transparent 60%);
-  --bg: #eef3fa;
-  --glass-bg: rgba(255, 255, 255, 0.7);
-  --glass-strong: rgba(255, 255, 255, 0.92);
-  --glass-border: rgba(31, 111, 209, 0.16);
-  --glass-blur: 18px;
-  --surface-soft: rgba(15, 35, 70, 0.04);
-  --border-soft: rgba(15, 35, 70, 0.12);
-  --text-main: #0f1d33;
-  --text-muted: #4b5b73;
-  --shadow-soft: 0 10px 30px rgba(15, 35, 70, 0.08);
-  --focus-ring: 0 0 0 3px rgba(31, 111, 209, 0.35);
-  --ok: #0b7a4b;
-  --warn: #9a6200;
-  --crit: #c22b2b;
-  --ok-bg: rgba(11, 122, 75, 0.1);
-  --warn-bg: rgba(237, 161, 0, 0.14);
-  --crit-bg: rgba(194, 43, 43, 0.1);
+  --gradient: linear-gradient(135deg, var(--ds-accent) 0%, color-mix(in srgb, var(--ds-accent) 82%, light-dark(black, white)) 100%);
+  --sky: radial-gradient(1200px 600px at 10% -10%, var(--ds-glow), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgba(237, 161, 0, 0.08), transparent 60%), var(--ds-bg-gradient);
+  --bg: var(--ds-bg);
+  --glass-bg: var(--ds-panel);
+  --glass-strong: var(--ds-panel-strong);
+  --glass-border: var(--ds-border);
+  --glass-blur: var(--ds-blur);
+  --surface-soft: light-dark(rgba(15, 35, 70, 0.04), rgba(255, 255, 255, 0.05));
+  --border-soft: var(--ds-border);
+  --text-main: var(--ds-text);
+  --text-muted: var(--ds-muted);
+  --shadow-soft: var(--ds-shadow);
+  --focus-ring: var(--ds-focus-ring);
+  --ok: var(--ds-ok);
+  --warn: var(--ds-warn);
+  --crit: var(--ds-danger);
+  --ok-bg: color-mix(in srgb, var(--ds-ok) 12%, transparent);
+  --warn-bg: color-mix(in srgb, var(--ds-warn) 14%, transparent);
+  --crit-bg: color-mix(in srgb, var(--ds-danger) 12%, transparent);
   /* Series de la gráfica / funciones a bordo (validadas: dataviz validator) */
-  --series-dual: #2a78d6;
-  --series-solo: #eb6834;
-  --series-pic: #1baf7a;
-  --radius: 16px;
+  --series-dual: light-dark(#2a78d6, #3987e5);
+  --series-solo: light-dark(#eb6834, #d95926);
+  --series-pic: light-dark(#1baf7a, #199e70);
+  --radius: 18px;
   color: var(--text-main);
   background: var(--bg);
-  -webkit-text-size-adjust: 100%;
 }
 
 :root[data-theme="dark"] {
-  --bg: #0b1220;
   color-scheme: dark;
 }
 :root[data-theme="light"] {
   color-scheme: light;
 }
 
-.app-shell.theme-dark {
-  --primary: #5598e7;
-  --primary-strong: #86b6ef;
-  --primary-ink: #06101f;
-  --bg: #0b1220;
-  --sky: radial-gradient(1200px 600px at 10% -10%, rgba(57, 135, 229, 0.18), transparent 60%),
-    radial-gradient(900px 500px at 110% 10%, rgba(201, 133, 0, 0.08), transparent 60%);
-  --glass-bg: rgba(20, 30, 50, 0.62);
-  --glass-strong: rgba(17, 26, 44, 0.96);
-  --glass-border: rgba(134, 182, 239, 0.16);
-  --surface-soft: rgba(255, 255, 255, 0.05);
-  --border-soft: rgba(255, 255, 255, 0.12);
-  --text-main: #e8eef8;
-  --text-muted: #a3b1c6;
-  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.35);
-  --focus-ring: 0 0 0 3px rgba(134, 182, 239, 0.45);
-  --ok: #4cc58f;
-  --warn: #f0b43c;
-  --crit: #ff7b7b;
-  --ok-bg: rgba(76, 197, 143, 0.14);
-  --warn-bg: rgba(240, 180, 60, 0.14);
-  --crit-bg: rgba(255, 123, 123, 0.14);
-  --series-dual: #3987e5;
-  --series-solo: #d95926;
-  --series-pic: #199e70;
-}
-
 :root.native-shell {
-  font-family: -apple-system, system-ui, BlinkMacSystemFont, Roboto, "Segoe UI", sans-serif;
+  --ds-font-sans: -apple-system, system-ui, BlinkMacSystemFont, Roboto, "Segoe UI", sans-serif;
 }
 
 * {
@@ -83,6 +56,10 @@ body {
   margin: 0;
   overscroll-behavior-y: none;
   background: var(--bg);
+}
+
+html {
+  scroll-padding-top: calc(64px + env(safe-area-inset-top));
 }
 
 h1,
@@ -169,7 +146,7 @@ a {
   align-items: center;
   gap: 12px;
   padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
-  background: var(--glass-bg);
+  background: var(--bg);
   backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
   border-bottom: 1px solid var(--glass-border);
@@ -241,7 +218,7 @@ a {
   border: none;
   background: none;
   color: var(--text-muted);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   text-decoration: none;
   border-radius: 12px;
@@ -326,6 +303,22 @@ a {
   }
   .top-nav {
     overflow: visible;
+    /* Todo el hueco entre la marca y los controles: así se puede medir cuántos enlaces caben. */
+    flex: 1 1 auto;
+    min-width: 0;
+    position: relative;
+  }
+  .top-nav__measure {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    gap: inherit;
+    width: max-content;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
   }
   .top-nav__more {
     position: relative;
@@ -360,8 +353,10 @@ a {
     background: var(--surface-soft);
   }
   .top-nav__link.is-active {
-    color: var(--primary);
+    /* Texto principal + subrayado de acento: el azul sobre el fondo suave no llegaba a 4.5:1. */
+    color: var(--text-main);
     background: var(--surface-soft);
+    box-shadow: inset 0 -2px 0 var(--primary);
   }
   .app-main {
     padding: 24px;
@@ -504,7 +499,7 @@ a {
 }
 .btn--primary {
   background: var(--gradient);
-  color: #fff;
+  color: var(--ds-on-accent);
   box-shadow: 0 6px 18px rgba(31, 111, 209, 0.3);
 }
 .btn--ghost {
@@ -679,7 +674,7 @@ input[aria-invalid="true"] {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
 }
 .segmented--sm button {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   padding: 4px 8px;
 }
 @media (max-width: 420px) {
@@ -733,7 +728,7 @@ input[aria-invalid="true"] {
 }
 .tabs button.is-active {
   background: var(--gradient);
-  color: #fff;
+  color: var(--ds-on-accent);
   border-color: transparent;
 }
 
@@ -749,7 +744,7 @@ input[aria-invalid="true"] {
 /* ---------- Tags / chips ---------- */
 .tag {
   display: inline-block;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
@@ -764,7 +759,7 @@ input[aria-invalid="true"] {
 }
 .role-chip {
   display: inline-block;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
   padding: 2px 9px;
   border-radius: 999px;
@@ -1015,7 +1010,7 @@ input[aria-invalid="true"] {
 }
 .chart__axis {
   fill: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .chart__bar {
   transition: opacity 0.15s ease;
@@ -1065,7 +1060,7 @@ input[aria-invalid="true"] {
   vertical-align: middle;
 }
 .table thead th {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-muted);
@@ -1319,7 +1314,7 @@ input[aria-invalid="true"] {
   font-size: 0.88rem;
 }
 .syllabus-item__level {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 .syllabus-item.level--1 {
@@ -1559,7 +1554,7 @@ input[aria-invalid="true"] {
 }
 .wind-diagram__label {
   fill: var(--text-main);
-  font-size: 7px;
+  font-size: 12px;
   font-weight: 800;
 }
 .wind-diagram__arrow {
@@ -1572,7 +1567,7 @@ input[aria-invalid="true"] {
 }
 .wind-diagram__n {
   fill: var(--text-muted);
-  font-size: 7px;
+  font-size: 12px;
   font-weight: 700;
 }
 .cg-bar {
@@ -1606,7 +1601,7 @@ input[aria-invalid="true"] {
   position: absolute;
   top: 100%;
   transform: translateX(-50%);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
 }
 .checklist-list__item {
@@ -2367,6 +2362,41 @@ input[aria-invalid="true"] {
 .go-check__detail {
   color: var(--text-muted);
 }
+.forecast-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(44px, 1fr));
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.forecast-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 64px;
+  padding: 4px 2px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: inherit;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.forecast-day--nogo {
+  background: var(--crit-bg);
+}
+.forecast-day--marginal {
+  background: var(--warn-bg);
+}
+.forecast-day--go {
+  background: var(--ok-bg);
+}
+.forecast-day.is-active {
+  border-color: var(--accent);
+}
 .hero__forecast {
   font-size: 0.9rem;
   color: var(--text-muted);
@@ -2641,7 +2671,7 @@ input[aria-invalid="true"] {
 }
 .fourstroke__lbl {
   fill: var(--text-muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 .fourstroke__steps {
   list-style: none;
@@ -3200,3 +3230,59 @@ input[aria-invalid="true"] {
   font-size: 0.78rem;
   font-weight: 600;
 }
+
+/* ── UX táctil (2026-10-17): Apple HIG 44 pt e iOS sin zoom (campos ≥16 px), solo en móvil y
+   pantallas táctiles; con ratón se mantiene la densidad de escritorio. ── */
+@media (max-width: 768px), (pointer: coarse) {
+  .appearance-toggle__trigger, .appearance-toggle__btn, .density-toggle__trigger { min-width: 44px; min-height: 44px; }
+  .segmented > button, .segmented__options > button, .tabs > button { min-height: 44px; padding-inline: 14px; }
+  .weekday-picker button, .chip-btn { min-height: 44px; min-width: 44px; }
+  input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; }
+  .btn, .btn--sm, .btn--ghost, .pill, .chip, .link-btn { min-height: 44px; }
+  .app-header__brand, .skip-link { min-height: 44px; display: inline-flex; align-items: center; }
+  /* iPad en apaisado (barra de arriba): dianas de 44 px también ahí, que en vuelo hay turbulencia. */
+  .top-nav__link { min-height: 44px; display: inline-flex; align-items: center; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea { font-size: 16px; min-height: 44px; }
+}
+
+/* ---------- Alfabeto aeronáutico (Aeródromo) ---------- */
+.phonetic-card summary { min-height: 44px; display: flex; align-items: center; }
+.phonetic { display: grid; gap: 12px; }
+.phonetic__out { margin: 0; padding: 10px 14px; border-radius: 14px; font-weight: 650; line-height: 1.5;
+  background: color-mix(in srgb, var(--ds-accent) 12%, transparent); overflow-wrap: anywhere; }
+.phonetic__sub { margin: 8px 0 0; font-size: 1rem; }
+.phonetic__table th[scope="row"] { width: 3.5em; font-weight: 700; }
+
+/* ---------- Temario ---------- */
+.topic-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.topic-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; text-align: left; }
+.topic-row__check {
+  flex: none; width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center;
+  border: 2px solid var(--border-soft); font-weight: 700; font-size: 14px;
+}
+.topic-row__check.is-done { background: var(--accent); border-color: var(--accent); color: var(--accent-ink, #1b1300); }
+.topic-row__title { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.topic-reader { display: flex; flex-direction: column; gap: 8px; }
+.topic-reader > button:first-child { align-self: flex-start; }
+.topic-reader__title { margin: 4px 0 0; font-size: 1.3rem; text-wrap: balance; }
+.topic-reader__actions { flex-wrap: wrap; margin-top: 12px; }
+.md { max-width: var(--ds-measure, 68ch); font-size: 1.02rem; line-height: 1.65; }
+.md h3, .md h4, .md h5 { margin: 1.4em 0 0.4em; line-height: 1.3; }
+.md h3 { font-size: 1.15rem; }
+.md h4 { font-size: 1.05rem; }
+.md p { margin: 0 0 0.9em; }
+.md ul, .md ol { margin: 0 0 0.9em; padding-left: 1.3em; }
+.md li + li { margin-top: 0.3em; }
+.md blockquote { margin: 0 0 0.9em; padding: 8px 14px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 0 10px 10px 0; }
+.md blockquote p:last-child { margin-bottom: 0; }
+.md code { font-family: var(--ds-font-mono, ui-monospace, monospace); font-size: 0.92em; }
+.md pre { overflow-x: auto; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, currentColor 7%, transparent); }
+.md__table { overflow-x: auto; margin: 0 0 1em; }
+.md table { border-collapse: collapse; min-width: 100%; font-size: 0.95rem; }
+.md th, .md td { padding: 6px 10px; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); text-align: left; vertical-align: top; }
+.md th { font-weight: 700; }
+
+/* Selector de tema: el menú con icono + texto y el elegido marcado (AGENTS.md → DesignUXParameters). */
+.appearance-toggle__menu { flex-direction: column; min-width: 11rem; }
+.appearance-toggle__btn { width: 100%; min-height: 44px; }
+.appearance-toggle__check { margin-left: auto; }

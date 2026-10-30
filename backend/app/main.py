@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from . import config, scheduler
 from .database import SessionLocal
 from .desktop import mount_desktop_static, resolve_static_dir
-from .routers import documents, expenses, fleet, flights, learn, mechanics, preflight, progress, settings, theory
+from .routers import documents, expenses, fleet, flights, forecast, learn, mechanics, preflight, progress, settings, theory
 from .security_headers import SecurityHeadersMiddleware
 from .seed import seed
 
@@ -62,8 +62,15 @@ def health():
     return {"status": "ok", "app": config.APP_NAME}
 
 
-for _router in (fleet, flights, progress, documents, theory, learn, preflight, settings, expenses, mechanics):
+for _router in (fleet, flights, progress, documents, theory, learn, preflight, forecast, settings, expenses, mechanics):
     app.include_router(_router.router)
+
+# Asistentes (ágora): /agent/v1, apagada sin BITACORA_AGENT_TOKEN.
+from .agent_api.fastapi import create_agent_router  # noqa: E402
+from .agent_tools import agent  # noqa: E402
+from .database import get_db  # noqa: E402
+
+app.include_router(create_agent_router(agent, get_db))
 
 
 _static_dir = resolve_static_dir()

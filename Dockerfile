@@ -30,9 +30,11 @@ WORKDIR /app
 # Paquetes del sistema al día (parches de seguridad de Debian) — la imagen base
 # no siempre trae las últimas revisiones de util-linux/bsdutils/etc. El daemon Docker de
 # la CI es compartido entre apps: sin invalidar esta capa reutilizaría un upgrade viejo y
-# Trivy bloquearía por CVEs ya parcheados. La CI pasa la fecha del día como APT_CACHEBUST.
-ARG APT_CACHEBUST=2026-10-09
-RUN echo "apt cachebust ${APT_CACHEBUST}" && apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+# Trivy bloquearía por CVEs ya parcheados. La CI pasa la fecha del día como SECURITY_REFRESH.
+# Usuario sin privilegios (uid 10001) para uvicorn: startup.sh solo usa root para darle /data y los secretos.
+ARG SECURITY_REFRESH=0
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+ && useradd --system --uid 10001 --user-group --home /app app
 
 # Solo dependencias de ejecución (pytest y compañía van en requirements-dev.txt).
 COPY backend/requirements.txt .

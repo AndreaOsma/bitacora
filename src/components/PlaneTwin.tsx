@@ -4,14 +4,15 @@ import { Card, ErrorBox, Loading, Modal, readStored, useLoad, useUiMode, writeSt
 import { AssemblyExplorer } from "./AssemblyExplorer";
 import type { Assembly } from "./AssemblyScene";
 import { EngineExplorer } from "./EngineExplorer";
+import { Ban, Book, Check, CircleCheck, Icon, Info, OctagonAlert, Search, TriangleAlert, X } from "../vendor/icons";
 
 const PlaneScene = lazy(() => import("./PlaneScene"));
 
 const LEVEL = {
-  ok: { icon: "✓", label: "Bien" },
-  info: { icon: "ℹ", label: "Aviso" },
-  warn: { icon: "!", label: "Atención" },
-  danger: { icon: "⛔", label: "No apto" },
+  ok: { icon: Check, label: "Bien" },
+  info: { icon: Info, label: "Aviso" },
+  warn: { icon: TriangleAlert, label: "Atención" },
+  danger: { icon: OctagonAlert, label: "No apto" },
 } as const;
 const RANK = { danger: 0, warn: 1, info: 2, ok: 3 } as const;
 // Piezas del avión desde las que tiene sentido abrir el motor por dentro.
@@ -102,7 +103,7 @@ export function PlaneTwin({ aircraft, refreshKey, onLearn }: Props) {
       }
     >
       <button type="button" className="btn btn--ghost btn--sm engine-cta" onClick={() => openEngine(null)}>
-        🔍 Rotax 912 por dentro: pistones, válvulas, carburadores, reductora…
+        <Icon svg={Search} /> Rotax 912 por dentro: pistones, válvulas, carburadores, reductora…
       </button>
       <Modal open={engineOpen} title={`Motor de ${aircraft.registration}: ${aircraft.engine || "Rotax 912"}`} onClose={() => setEngineOpen(false)} wide>
         <EngineExplorer
@@ -161,7 +162,7 @@ export function PlaneTwin({ aircraft, refreshKey, onLearn }: Props) {
                   <span className={`twin__dot twin__dot--${current.status}`} aria-hidden /> {current.name}
                 </h3>
                 <button type="button" className="btn btn--ghost btn--sm" aria-label="Cerrar detalle" onClick={() => setSelected(null)}>
-                  ✕
+                  <Icon svg={X} />
                 </button>
               </div>
               {current.items.length === 0 ? (
@@ -170,27 +171,27 @@ export function PlaneTwin({ aircraft, refreshKey, onLearn }: Props) {
                 <ul className="twin__items">
                   {current.items.map((it, i) => (
                     <li key={i} className={`twin__item twin__item--${it.level}`}>
-                      <span aria-hidden>{LEVEL[it.level].icon}</span> {it.text}
+                      <Icon svg={LEVEL[it.level].icon} /> {it.text}
                     </li>
                   ))}
                 </ul>
               )}
               <button type="button" className="btn btn--ghost btn--sm" onClick={() => onLearn(current.topic)}>
-                📘 Aprende cómo funciona
+                <Icon svg={Book} /> Aprende cómo funciona
               </button>
               {ENGINE_IDS.has(current.id) && (
                 <button type="button" className="btn btn--primary btn--sm" onClick={() => openEngine(ENGINE_FOCUS[current.id] ?? null)}>
-                  🔍 Ver el Rotax por dentro
+                  <Icon svg={Search} /> Ver el Rotax por dentro
                 </button>
               )}
               {current.id in OPEN_ASSEMBLY && (
                 <button type="button" className="btn btn--primary btn--sm" onClick={() => setAssembly(OPEN_ASSEMBLY[current.id])}>
-                  🔍 Ver por dentro
+                  <Icon svg={Search} /> Ver por dentro
                 </button>
               )}
             </div>
           ) : withProblems.length === 0 ? (
-            <p className="doc-alert doc-alert--ok">✅ Ninguna pieza con incidencias ni mantenimiento pendiente.</p>
+            <p className="doc-alert doc-alert--ok"><Icon svg={CircleCheck} /> Ninguna pieza con incidencias ni mantenimiento pendiente.</p>
           ) : (
             <p className="muted small">Toca una pieza en el avión o en la lista para ver qué le pasa.</p>
           )}
@@ -218,7 +219,7 @@ export function PlaneTwin({ aircraft, refreshKey, onLearn }: Props) {
               <ul className="twin__items">
                 {data.unassigned.map((it, i) => (
                   <li key={i} className={`twin__item twin__item--${it.level}`}>
-                    <span aria-hidden>{LEVEL[it.level].icon}</span> {it.text}
+                    <Icon svg={LEVEL[it.level].icon} /> {it.text}
                   </li>
                 ))}
               </ul>

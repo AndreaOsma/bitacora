@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, type Checklist, type ChecklistRun, type RunResult, type SquawkSeverity } from "../api";
 import { PHASE_LABEL } from "../lib/phases";
 import { FormStatus, useSubmit } from "../ui";
+import { Check, Icon, X } from "../vendor/icons";
 
 const SEVERITY: { id: SquawkSeverity; label: string }[] = [
   { id: "info", label: "Revisar" },
@@ -83,7 +84,7 @@ export function ChecklistRunner({ list, onExit, exitLabel = "← Volver", aircra
                       onClick={() => update(i, { ok: r.ok === true ? null : true })}
                     >
                       <span className="checklist-run__box" aria-hidden>
-                        {r.ok === true ? "✓" : r.ok === false ? "✗" : ""}
+                        {r.ok === true ? <Icon svg={Check} /> : r.ok === false ? <Icon svg={X} /> : ""}
                       </span>
                       <span className="checklist-run__label">{it.label}</span>
                       <span className="checklist-run__dots" aria-hidden />
@@ -123,7 +124,7 @@ export function ChecklistRunner({ list, onExit, exitLabel = "← Volver", aircra
           </ul>
         </section>
       ))}
-      {marked === total && total > 0 && !failed && <p className="doc-alert doc-alert--ok">✓ Checklist completa</p>}
+      {marked === total && total > 0 && !failed && <p className="doc-alert doc-alert--ok"><Icon svg={Check} /> Checklist completa</p>}
       {failed > 0 && (
         <p className="doc-alert doc-alert--warning">
           {target ? "Al guardar, cada fallo quedará como incidencia del avión (y en su pieza del modelo 3D)." : "Elige el avión en Volar o asigna la checklist a un avión para que los fallos se conviertan en incidencias."}
@@ -131,7 +132,7 @@ export function ChecklistRunner({ list, onExit, exitLabel = "← Volver", aircra
       )}
       <div className="form-actions">
         <button type="button" className="btn btn--primary" disabled={!marked || save.state.status === "loading" || saved !== null} onClick={submit}>
-          {saved ? "✓ Guardado" : save.state.status === "loading" ? "Guardando…" : "Guardar resultado"}
+          {saved ? <><Icon svg={Check} /> Guardado</> : save.state.status === "loading" ? "Guardando…" : "Guardar resultado"}
         </button>
       </div>
       <FormStatus state={save.state} />

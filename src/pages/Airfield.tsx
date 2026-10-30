@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, type Checklist, type FlightIn, type Role } from "../api";
 import { ChecklistRunner } from "../components/ChecklistRunner";
 import { EngineFields } from "../components/EngineFields";
+import { PhoneticAlphabet } from "../components/PhoneticAlphabet";
 import { toEngineData } from "../lib/engineParams";
 import { checklistFor, suggestedChecklists } from "../lib/phases";
 import { diffHHMM, hhmm, ROLE_LABEL, todayISO } from "../format";
@@ -9,6 +10,7 @@ import type { Navigate } from "../router";
 import { Card, ErrorBox, Field, FormStatus, Modal, PageHeader, useLoad, useSubmit } from "../ui";
 import { discardPending, safeStore, saveFlightOrQueue, useOutbox } from "../useOutbox";
 import { loadRefs } from "./Flights";
+import { CaseSensitive, ClipboardList, CloudUpload, Icon, LifeBuoy, TriangleAlert } from "../vendor/icons";
 
 type Phase = "idle" | "engine" | "airborne" | "landed" | "stopped";
 
@@ -232,7 +234,7 @@ export function Airfield({ navigate }: { navigate: Navigate }) {
       {outbox.pending.length > 0 && (
         <div className="outbox-banner" role="status">
           <span>
-            📮 {outbox.pending.length} vuelo{outbox.pending.length > 1 ? "s" : ""} pendiente{outbox.pending.length > 1 ? "s" : ""} de subir
+            <Icon svg={CloudUpload} /> {outbox.pending.length} vuelo{outbox.pending.length > 1 ? "s" : ""} pendiente{outbox.pending.length > 1 ? "s" : ""} de subir
             {outbox.last?.error && <small className="muted"> · {outbox.last.error}</small>}
           </span>
           <button type="button" className="btn btn--ghost btn--sm" onClick={outbox.sync} disabled={outbox.busy}>
@@ -244,7 +246,7 @@ export function Airfield({ navigate }: { navigate: Navigate }) {
                 .filter((p) => p.lastError)
                 .map((p) => (
                   <li key={p.localId}>
-                    ⚠ {p.payload.date} {p.payload.takeoff ?? ""}: {p.lastError}{" "}
+                    <Icon svg={TriangleAlert} /> {p.payload.date} {p.payload.takeoff ?? ""}: {p.lastError}{" "}
                     <button
                       type="button"
                       className="btn btn--ghost btn--sm"
@@ -261,7 +263,7 @@ export function Airfield({ navigate }: { navigate: Navigate }) {
 
       {queuedMsg && (
         <p className="form-status form-status--success" role="status">
-          📮 {queuedMsg}
+          <Icon svg={CloudUpload} /> {queuedMsg}
         </p>
       )}
 
@@ -305,12 +307,12 @@ export function Airfield({ navigate }: { navigate: Navigate }) {
           <div className="airfield__checklists" aria-label="Checklists de este momento">
             {suggested.map((c) => (
               <button key={c.id} type="button" className={`btn btn--ghost airfield__checklist${c.phase === "before_takeoff" ? " is-key" : ""}`} onClick={() => setRunningList(c)}>
-                📋 {c.name}
+                <Icon svg={ClipboardList} /> {c.name}
               </button>
             ))}
             {checklists.data?.length === 0 && (
               <button type="button" className="btn btn--ghost btn--sm" onClick={() => navigate({ name: "preflight" })}>
-                📋 Añade tus checklists en Prevuelo
+                <Icon svg={ClipboardList} /> Añade tus checklists en Prevuelo
               </button>
             )}
           </div>
@@ -335,7 +337,7 @@ export function Airfield({ navigate }: { navigate: Navigate }) {
           )}
           {emergency && (phase === "engine" || phase === "airborne") && (
             <button type="button" className="btn btn--danger" onClick={() => setRunningList(emergency)}>
-              🆘 {emergency.name}
+              <Icon svg={LifeBuoy} /> {emergency.name}
             </button>
           )}
           {phase !== "idle" && (
@@ -354,7 +356,7 @@ export function Airfield({ navigate }: { navigate: Navigate }) {
             aircraftId={session.aircraft_id}
             onSaved={(run) => setSession((s) => ({ ...s, runIds: [...s.runIds, run.id] }))}
             onExit={() => setRunningList(null)}
-            exitLabel="✕ Cerrar"
+            exitLabel="Cerrar"
           />
         )}
       </Modal>
@@ -425,6 +427,12 @@ export function Airfield({ navigate }: { navigate: Navigate }) {
           {!canSave && <p className="muted small">Registra al menos despegue y aterrizaje (o marcha y parada) para poder guardarlo.</p>}
         </Card>
       )}
+
+      {/* Chuleta de radio: siempre a mano, plegada para no estorbar mientras vuelas. */}
+      <details className="card details phonetic-card">
+        <summary><Icon svg={CaseSensitive} /> Alfabeto aeronáutico</summary>
+        <PhoneticAlphabet />
+      </details>
     </div>
   );
 }

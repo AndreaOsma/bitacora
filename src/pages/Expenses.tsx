@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, type Expense, type ExpenseCategory, type ExpenseIn } from "../api";
 import { fmtDate, hhmm, parseDuration, todayISO } from "../format";
 import { Card, ConfirmDelete, Empty, ErrorBox, Field, FormStatus, Loading, Modal, PageHeader, useLoad, useSubmit } from "../ui";
+import { Euro, Icon, Plane } from "../vendor/icons";
 
 export const EXPENSE_LABEL: Record<ExpenseCategory, string> = {
   flight: "Horas de vuelo",
@@ -59,7 +60,7 @@ export function Expenses() {
       {list.loading && !list.data && <Loading />}
       {list.error && <ErrorBox message={list.error} onRetry={list.reload} />}
       {list.data?.length === 0 && (
-        <Empty icon="💶" title="Sin gastos aún">
+        <Empty icon={Euro} title="Sin gastos aún">
           Apunta la matrícula, los bonos de horas (con las horas que incluyen), el médico y las tasas. El coste por hora sale solo.
         </Empty>
       )}
@@ -71,6 +72,7 @@ export function Expenses() {
                 <button type="button" className="list-row expense-row" onClick={() => setEditing(e)}>
                   <span>
                     <strong>{e.concept || EXPENSE_LABEL[e.category]}</strong>
+                    {e.flight_id ? <span className="tag" title="Lo crea el vuelo: cámbialo desde el vuelo"> <Icon svg={Plane} /> del vuelo</span> : null}
                     <span className="muted small">
                       {" "}
                       · {EXPENSE_LABEL[e.category]} · {fmtDate(e.date)}
@@ -134,6 +136,9 @@ function ExpenseForm({ expense, onDone }: { expense: Expense | null; onDone: () 
 
   return (
     <form className="form" onSubmit={submit}>
+      {expense?.flight_id ? (
+        <p className="muted small" role="note"><Icon svg={Plane} /> Este gasto lo crea un vuelo con el precio por hora del avión: si lo cambias aquí, se volverá a calcular la próxima vez que edites el vuelo. Para un importe distinto, ponlo en el campo «Coste» del vuelo.</p>
+      ) : null}
       <div className="form-grid">
         <Field label="Fecha">{(id) => <input id={id} type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />}</Field>
         <Field label="Categoría">

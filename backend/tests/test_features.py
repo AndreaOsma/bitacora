@@ -170,7 +170,7 @@ def test_digest(client):
 
 
 def test_notifications_test_without_ntfy_config(client):
-    assert client.get("/api/notifications/status").json() == {"configured": False, "server": None}
+    assert client.get("/api/notifications/status").json() == {"configured": False, "server": None, "installation_default": False, "has_token": False}
     assert client.post("/api/notifications/test").status_code == 503
 
 
@@ -216,8 +216,65 @@ def test_send_ntfy_with_token(monkeypatch):
     monkeypatch.setattr(scheduler.config, "NTFY_TOKEN", "tk_test")
     monkeypatch.setattr(scheduler.config, "PUBLIC_URL", "")
     monkeypatch.setattr(scheduler.httpx, "post", fake_post)
-    scheduler.send_ntfy("mi-topic", "Bitácora", "hola")
+    with SessionLocal() as db:
+        scheduler.send_ntfy(db, "mi-topic", "Bitácora", "hola")
     assert sent["url"] == "https://ntfy.example/mi-topic"
     assert sent["headers"]["Authorization"] == "Bearer tk_test"
     assert sent["headers"]["Title"].startswith("=?UTF-8?B?")  # tilde → RFC 2047
     assert "Click" not in sent["headers"] and sent["auth"] is None
+
+
+def _capture_ntfy(monkeypatch) -> dict:
+    sent = {}
+
+    class Resp:
+        def raise_for_status(self):
+            pass
+
+    def fake_post(url, content, headers, auth, timeout):
+        sent.update(url=url, headers=headers, auth=auth)
+        return Resp()
+
+    monkeypatch.setattr(scheduler.httpx, "post", fake_post)
+    monkeypatch.setattr(scheduler.config, "PUBLIC_URL", "")
+    return sent
+
+
+def test_ntfy_server_from_settings_wins_and_never_gets_installation_credentials(client, monkeypatch):
+    sent = _capture_ntfy(monkeypatch)
+    monkeypatch.setattr(scheduler.config, "NTFY_URL", "https://ntfy.instalacion.example")
+    monkeypatch.setattr(scheduler.config, "NTFY_TOKEN", "tk_de_la_instalacion")
+    # Sin nada en Ajustes: el de la instalación, que no se enseña.
+    st = client.get("/api/notifications/status").json()
+    assert st == {"configured": True, "server": None, "installation_default": True, "has_token": False}
+    assert client.post("/api/notifications/test").status_code == 200
+    assert sent["url"].startswith("https://ntfy.instalacion.example/") and sent["headers"]["Authorization"] == "Bearer tk_de_la_instalacion"
+    # Con servidor propio: manda ese, sin las credenciales de la instalación…
+    settings = client.get("/api/settings").json()
+    settings["notifications"]["server"] = "https://ntfy.sh"
+    assert client.put("/api/settings", json=settings).status_code == 200
+    sent.clear()
+    assert client.post("/api/notifications/test").status_code == 200
+    assert sent["url"].startswith("https://ntfy.sh/") and "Authorization" not in sent["headers"] and sent["auth"] is None
+    # …y con el token propio, que nunca se devuelve.
+    assert client.put("/api/notifications/token", json={"token": "yo:secreto"}).status_code == 204
+    assert client.get("/api/notifications/status").json()["has_token"] is True
+    assert "secreto" not in str(client.get("/api/settings").json())
+    sent.clear()
+    client.post("/api/notifications/test")
+    assert sent["auth"] == ("yo", "secreto")
+    # Una URL que no es http(s) no se acepta.
+    settings["notifications"]["server"] = "file:///etc/passwd"
+    assert client.put("/api/settings", json=settings).status_code == 422
+
+
+def test_ntfy_token_stays_out_of_backups(client):
+    client.put("/api/notifications/token", json={"token": "tk_privado"})
+    bundle = client.get("/api/backup").json()
+    assert "tk_privado" not in str(bundle)
+    import io
+    import json as _json
+
+    r = client.post("/api/backup/restore", files={"file": ("b.json", io.BytesIO(_json.dumps(bundle).encode()), "application/json")})
+    assert r.status_code == 200, r.text
+    assert client.get("/api/notifications/status").json()["has_token"] is True  # restaurar no borra el de aquí

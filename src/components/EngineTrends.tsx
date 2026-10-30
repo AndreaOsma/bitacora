@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, type EngineTrends as Trends } from "../api";
 import { fmtDate } from "../format";
 import { Card, ErrorBox, Loading, useLoad } from "../ui";
+import { Icon, TriangleAlert } from "../vendor/icons";
 
 type Series = Trends["series"][number];
 
@@ -149,7 +150,7 @@ export function EngineTrends({ aircraftId, refreshKey }: { aircraftId: number; r
             .reverse()
             .map((a, i) => (
               <li key={i} className="doc-alert doc-alert--warning">
-                ⚠ {fmtDate(a.date)} · {a.text}
+                <Icon svg={TriangleAlert} /> {fmtDate(a.date)} · {a.text}
               </li>
             ))}
         </ul>

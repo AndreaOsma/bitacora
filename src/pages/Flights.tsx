@@ -3,6 +3,7 @@ import { api, downloadUrl, type Aerodrome, type Aircraft, type Flight, type Flig
 import { fmtDate, hhmm, ROLE_LABEL } from "../format";
 import type { Navigate } from "../router";
 import { Empty, ErrorBox, Loading, PageHeader, useLoad, useUiMode } from "../ui";
+import { Icon, NotebookTabs, Signature } from "../vendor/icons";
 
 export type Refs = { aircraft: Aircraft[]; aerodromes: Aerodrome[] };
 
@@ -26,6 +27,8 @@ export function toFlightIn(f: Flight): FlightIn {
     instructor_signature: _sig,
     track_distance_km: _d,
     track_max_alt_m: _a,
+    charged_eur: _c,
+    expense_id: _e,
     ...rest
   } = f;
   return rest;
@@ -94,7 +97,7 @@ export function Flights({ navigate }: { navigate: Navigate }) {
       {flights.loading && !flights.data && <Loading />}
       {flights.error && <ErrorBox message={flights.error} onRetry={flights.reload} />}
       {flights.data && flights.data.length === 0 && (
-        <Empty icon="📒" title="Tu bitácora está en blanco">
+        <Empty icon={NotebookTabs} title="Tu bitácora está en blanco">
           Registra tu primer vuelo. Si ya llevas horas en papel, ponlas como totales anteriores en Ajustes.
         </Empty>
       )}
@@ -164,7 +167,7 @@ export function Flights({ navigate }: { navigate: Navigate }) {
                     <td className="num">{f.landings}</td>
                     {mode === "detailed" && (
                       <td>
-                        {f.instructor || "—"} {f.instructor_signed && <span title="Firmado">✍️</span>}
+                        {f.instructor || "—"} {f.instructor_signed && <span title="Firmado"><Icon svg={Signature} /></span>}
                       </td>
                     )}
                     <td className="truncate">{f.remarks}</td>

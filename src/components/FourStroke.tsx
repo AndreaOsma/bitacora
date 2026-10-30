@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Icon, Pause, Play } from "../vendor/icons";
 
 const STROKES = [
   { name: "Admisión", detail: "Baja el pistón · admisión abierta · entra mezcla", intake: true, exhaust: false, down: true },
@@ -86,7 +87,7 @@ export function FourStroke() {
         </ol>
         <div className="toolbar">
           <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPlaying((p) => !p)} aria-pressed={playing}>
-            {playing ? "⏸ Pausa" : "▶ Animar"}
+            {playing ? <><Icon svg={Pause} /> Pausa</> : <><Icon svg={Play} /> Animar</>}
           </button>
           <button
             type="button"

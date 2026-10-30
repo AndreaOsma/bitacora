@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { api, type Aircraft, type Checklist, type ChecklistIn, type ChecklistPhase, type Weather } from "../api";
 import { ChecklistRunner } from "../components/ChecklistRunner";
 import { PHASE_LABEL, PHASE_ORDER } from "../lib/phases";
+import { Forecast } from "../components/Forecast";
 import { GoNoGo } from "../components/GoNoGo";
 import { hhmm } from "../format";
 import { checklistFromText, checklistToText } from "../lib/checklistText";
 import { oppositeRunway, windComponents } from "../lib/wind";
 import { Card, ConfirmDelete, Empty, ErrorBox, Field, FormStatus, Loading, Modal, PageHeader, useLoad, useSubmit } from "../ui";
 import { loadRefs, type Refs } from "./Flights";
+import { Ban, CircleCheck, Icon, OctagonAlert, Scale, TriangleAlert } from "../vendor/icons";
 
 type Tab = "go" | "wx" | "wind" | "wb" | "fuel" | "check";
 const TABS: { id: Tab; label: string }[] = [
@@ -49,7 +51,12 @@ export function Preflight() {
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {refs.loading && !refs.data && <Loading />}
         {refs.error && <ErrorBox message={refs.error} onRetry={refs.reload} />}
-        {tab === "go" && <GoNoGo />}
+        {tab === "go" && (
+          <>
+            <GoNoGo />
+            <Forecast />
+          </>
+        )}
         {refs.data && tab === "wx" && <WeatherPanel refs={refs.data} onWind={setWind} />}
         {tab === "wind" && <WindPanel initial={wind} />}
         {refs.data && tab === "wb" && <WeightBalancePanel aircraft={refs.data.aircraft} />}
@@ -194,8 +201,8 @@ function WindPanel({ initial }: { initial: { dir: number | null; kt: number | nu
                 {Math.abs(base.cross).toFixed(0)} kt{gusty && ` (rachas ${Math.abs(gusty.cross).toFixed(0)})`}
               </span>
             </div>
-            {overLimit && <p className="doc-alert doc-alert--expired">⛔ Por encima del cruzado máximo que has indicado</p>}
-            {base.head < 0 && <p className="doc-alert doc-alert--warning">⚠ Viento en cola: valora la pista {opposite}</p>}
+            {overLimit && <p className="doc-alert doc-alert--expired"><Icon svg={Ban} /> Por encima del cruzado máximo que has indicado</p>}
+            {base.head < 0 && <p className="doc-alert doc-alert--warning"><Icon svg={TriangleAlert} /> Viento en cola: valora la pista {opposite}</p>}
           </div>
         </div>
       )}
@@ -234,7 +241,7 @@ function WeightBalancePanel({ aircraft }: { aircraft: Aircraft[] }) {
 
   if (!usable.length)
     return (
-      <Empty icon="⚖️" title="Faltan datos de masa y centrado">
+      <Empty icon={Scale} title="Faltan datos de masa y centrado">
         En Flota, rellena en tu avión el peso en vacío, su brazo y las estaciones (piloto, pasajero, equipaje, combustible) con los datos del manual.
       </Empty>
     );
@@ -305,7 +312,7 @@ function WeightBalancePanel({ aircraft }: { aircraft: Aircraft[] }) {
                 </td>
                 <td className="num">
                   {r.kg.toFixed(1)}
-                  {r.over && " ⛔"}
+                  {r.over && <> <Icon svg={OctagonAlert} label="Supera el límite" /></>}
                 </td>
                 <td className="num">{r.st.arm_m.toFixed(3)}</td>
                 <td className="num">{r.moment.toFixed(1)}</td>
@@ -347,7 +354,7 @@ function WeightBalancePanel({ aircraft }: { aircraft: Aircraft[] }) {
         </div>
       )}
       <p className={overMtow || cgOut ? "doc-alert doc-alert--expired" : "doc-alert doc-alert--ok"}>
-        {overMtow ? `⛔ Supera la MTOW (${ac!.mtow_kg} kg)` : cgOut ? "⛔ Centro de gravedad fuera de límites" : `✓ Dentro de límites${ac!.mtow_kg ? ` · margen ${(ac!.mtow_kg - total).toFixed(0)} kg` : ""}`}
+        {overMtow ? <><Icon svg={OctagonAlert} /> Supera la MTOW ({ac!.mtow_kg} kg)</> : cgOut ? <><Icon svg={OctagonAlert} /> Centro de gravedad fuera de límites</> : <><Icon svg={CircleCheck} /> Dentro de límites{ac!.mtow_kg ? ` · margen ${(ac!.mtow_kg - total).toFixed(0)} kg` : ""}</>}
       </p>
       <p className="muted small">Combustible en litros (×{FUEL_DENSITY} kg/l, gasolina). Verifica siempre con la hoja oficial del avión.</p>
     </Card>
@@ -416,7 +423,7 @@ function FuelPanel({ aircraft }: { aircraft: Aircraft[] }) {
           )}
         </div>
       )}
-      {capacity && totalL > capacity && <p className="doc-alert doc-alert--expired">⛔ No cabe en el depósito ({capacity} l): planifica una parada.</p>}
+      {capacity && totalL > capacity && <p className="doc-alert doc-alert--expired"><Icon svg={Ban} /> No cabe en el depósito ({capacity} l): planifica una parada.</p>}
     </Card>
   );
 }
@@ -469,7 +476,7 @@ function ChecklistsPanel({ aircraft }: { aircraft: Aircraft[] }) {
       </p>
       {lists.loading && !lists.data && <Loading />}
       {lists.data?.length === 0 && (
-        <Empty icon="✅" title="Sin checklists">
+        <Empty icon={CircleCheck} title="Sin checklists">
           Añade el pack y edítalo, o copia las del manual de tu avión.
         </Empty>
       )}

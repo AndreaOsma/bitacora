@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { carbIceRisk, densityAltitudeFt, iceRiskFromRH, ignitionCheck, isaTempC, pressureAltitudeFt, type IceRisk } from "../lib/atmos";
 import { FormStatus, useSubmit } from "../ui";
+import { CloudSun, Icon, Plane } from "../vendor/icons";
 
 /** METAR y elevación de la base (o de la estación METAR más cercana), para rellenar los simuladores. */
 async function homeConditions() {
@@ -62,7 +63,7 @@ export function CarbIceSim() {
         <Slider label="Temperatura" value={temp} min={-15} max={40} unit="°C" onChange={(v) => { setTemp(v); if (dew > v) setDew(v); }} />
         <Slider label="Punto de rocío" value={dew} min={-25} max={temp} unit="°C" onChange={setDew} />
         <button type="button" className="btn btn--ghost btn--sm" onClick={fromMetar} disabled={load.state.status === "loading"}>
-          🌤️ Usar el METAR de mi base
+          <Icon svg={CloudSun} /> Usar el METAR de mi base
         </button>
         <FormStatus state={load.state} />
       </div>
@@ -122,7 +123,7 @@ export function IgnitionSim() {
           </label>
         </div>
         <button type="button" className="btn btn--ghost btn--sm" onClick={fromAircraft}>
-          🛩️ Usar los límites de mi avión
+          <Icon svg={Plane} /> Usar los límites de mi avión
         </button>
         <FormStatus state={load.state} />
       </div>
@@ -165,7 +166,7 @@ export function DensityAltSim() {
         <Slider label="QNH" value={qnh} min={980} max={1045} unit="hPa" onChange={setQnh} />
         <Slider label="Temperatura" value={oat} min={-15} max={45} unit="°C" onChange={setOat} />
         <button type="button" className="btn btn--ghost btn--sm" onClick={fromMetar} disabled={load.state.status === "loading"}>
-          🌤️ Usar mi base hoy
+          <Icon svg={CloudSun} /> Usar mi base hoy
         </button>
         <FormStatus state={load.state} />
       </div>

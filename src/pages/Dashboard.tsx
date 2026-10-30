@@ -1,9 +1,11 @@
+import { Mascot } from "../vendor/learn-game";
 import { api, type Doc, type LearnGame, type Requirement, type Stats, type TheorySubject } from "../api";
 import { GoNoGo } from "../components/GoNoGo";
 import { MonthlyChart } from "../components/MonthlyChart";
 import { fmtDate, fmtMetric, hhmm } from "../format";
 import type { Navigate } from "../router";
 import { Card, ErrorBox, Loading, ProgressBar, useLoad, useUiMode } from "../ui";
+import { Flame, Hourglass, Icon, OctagonAlert, PartyPopper, Plane } from "../vendor/icons";
 
 type DashData = { stats: Stats; reqs: Requirement[]; docs: Doc[]; subjects: TheorySubject[]; game: LearnGame | null };
 
@@ -45,10 +47,12 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
 
   return (
     <div className="page dashboard">
+      {/* Cada vista con su <h1> (el resto lo llevan en PageHeader); aquí sin cambiar el diseño. */}
+      <h1 className="sr-only">Bitácora: inicio</h1>
       {game && totalQuestions > 0 && (
         <section className="learn-strip" aria-label="Teoría">
           <span className={`learn-strip__streak${game.streak ? " is-on" : ""}`} title="Días de racha">
-            🔥 {game.streak}
+            <Icon svg={Flame} /> {game.streak}
           </span>
           <span className="learn-strip__goal" title="XP de hoy">
             <ProgressBar value={Math.min(game.today_xp, game.goal)} max={game.goal} label="Meta diaria de XP" />
@@ -57,7 +61,7 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
             </span>
           </span>
           <a className="btn btn--ghost btn--sm" href="/teoria" onClick={(e) => (e.preventDefault(), navigate({ name: "theory" }))}>
-            🐻 {due ? `Repasar ${due}` : "Seguir el camino"}
+            <Mascot kind="oso" mood="happy" size={22} /> {due ? `Repasar ${due}` : "Seguir el camino"}
           </a>
         </section>
       )}
@@ -101,7 +105,7 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
           )}
           <div className="toolbar">
             <button type="button" className="btn btn--primary" onClick={() => navigate({ name: "airfield" })}>
-              ✈︎ Volar ahora
+              <Icon svg={Plane} />︎ Volar ahora
             </button>
             <button type="button" className="btn btn--ghost" onClick={() => navigate({ name: "flight-new" })}>
               + Apuntar vuelo
@@ -149,7 +153,7 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
           }
         >
           {pending.length === 0 ? (
-            <p>🎉 Todos los requisitos de la licencia están cumplidos.</p>
+            <p><Icon svg={PartyPopper} /> Todos los requisitos de la licencia están cumplidos.</p>
           ) : (
             <ul className="req-list">
               {pending.slice(0, mode === "detailed" ? 9 : 4).map((r) => (
@@ -189,7 +193,7 @@ export function Dashboard({ navigate }: { navigate: Navigate }) {
               <ul className="plain-list">
                 {alerts.map((d) => (
                   <li key={d.id} className={`doc-alert doc-alert--${d.status}`}>
-                    <span aria-hidden>{d.status === "expired" ? "⛔" : "⏳"}</span> {d.title}:{" "}
+                    <Icon svg={d.status === "expired" ? OctagonAlert : Hourglass} /> {d.title}:{" "}
                     {d.status === "expired" ? "caducado" : `caduca en ${d.days_left} días`} ({fmtDate(d.expires_on)})
                   </li>
                 ))}

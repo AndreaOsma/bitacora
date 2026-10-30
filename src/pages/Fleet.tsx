@@ -4,6 +4,7 @@ import { CATEGORY_LABEL, hhmm, parseDuration } from "../format";
 import { LIMIT_PARAMS } from "../lib/engineParams";
 import { Card, ConfirmDelete, Empty, ErrorBox, Field, FormStatus, Loading, Modal, PageHeader, useLoad, useSubmit } from "../ui";
 import { loadRefs } from "./Flights";
+import { House, Icon, MapPin, Plane, X } from "../vendor/icons";
 
 const numOrNull = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")));
 const str = (v: number | null) => (v === null ? "" : String(v));
@@ -28,7 +29,7 @@ export function Fleet() {
         }
       >
         {refs.data.aircraft.length === 0 ? (
-          <Empty icon="🛩️" title="Añade el avión de la escuela" />
+          <Empty icon={Plane} title="Añade el avión de la escuela" />
         ) : (
           <ul className="plain-list">
             {refs.data.aircraft.map((a) => (
@@ -54,14 +55,14 @@ export function Fleet() {
         }
       >
         {refs.data.aerodromes.length === 0 ? (
-          <Empty icon="📍" title="Añade tu aeródromo base" />
+          <Empty icon={MapPin} title="Añade tu aeródromo base" />
         ) : (
           <ul className="plain-list">
             {refs.data.aerodromes.map((a) => (
               <li key={a.id}>
                 <button type="button" className="list-row" onClick={() => setEditingAd(a)}>
                   <strong>
-                    {a.is_home && "🏠 "}
+                    {a.is_home && <><Icon svg={House} label="Base" /> </>}
                     {a.code ?? "—"}
                   </strong>
                   <span className="muted">
@@ -121,6 +122,7 @@ const EMPTY_AC: AircraftIn = {
   engine_limits: [],
   wing_position: "high",
   gear_type: "tricycle",
+  hourly_rate_eur: null,
 };
 
 function AircraftForm({ aircraft, onDone }: { aircraft: Aircraft | null; onDone: () => void }) {
@@ -186,6 +188,10 @@ function AircraftForm({ aircraft, onDone }: { aircraft: Aircraft | null; onDone:
           En uso
         </label>
       </div>
+      <div className="form-grid">
+        {num("hourly_rate_eur", "Precio por hora (€)")}
+      </div>
+      <p className="muted small">Lo que te cobra la escuela o el club por hora de este avión: cada vuelo crea su gasto solo (en el vuelo puedes poner otro importe, o 0 si va con bono).</p>
       <details className="details">
         <summary>Performance y combustible</summary>
         <div className="form-grid">
@@ -217,7 +223,7 @@ function AircraftForm({ aircraft, onDone }: { aircraft: Aircraft | null; onDone:
                 <option value="fuel">Combustible (l)</option>
               </select>
               <button type="button" className="icon-btn" aria-label="Quitar estación" onClick={() => set("wb_stations", form.wb_stations.filter((_, k) => k !== i))}>
-                ✕
+                <Icon svg={X} />
               </button>
             </div>
           ))}
@@ -250,7 +256,7 @@ function AircraftForm({ aircraft, onDone }: { aircraft: Aircraft | null; onDone:
                   <input aria-label="Nombre" placeholder="Temp. aceite" value={l.name} onChange={(e) => patch({ name: e.target.value })} />
                   <input aria-label="Valor" placeholder="mín–máx del manual" value={l.value} onChange={(e) => patch({ value: e.target.value })} />
                   <button type="button" className="icon-btn" aria-label="Quitar límite" onClick={() => set("engine_limits", form.engine_limits.filter((_, k) => k !== i))}>
-                    ✕
+                    <Icon svg={X} />
                   </button>
                 </div>
                 <div className="limits__row limits__row--num">

@@ -22,6 +22,7 @@ import { fmtDate, hhmm, todayISO } from "../format";
 import type { Navigate } from "../router";
 import { eur } from "./Expenses";
 import { Card, ConfirmDelete, Empty, ErrorBox, Field, FormStatus, Loading, Modal, PageHeader, useLoad, useSubmit, useUiMode } from "../ui";
+import { ArrowRight, Ban, Check, CircleCheck, CircleMinus, Icon, Library, NotebookPen, OctagonAlert, Plane, RotateCw, Siren, TriangleAlert, Wrench, X } from "../vendor/icons";
 
 type Tab = "learn" | "aircraft";
 
@@ -86,7 +87,7 @@ function Learn({ navigate, initialTopic = null }: { navigate: Navigate; initialT
           <li key={t.id}>
             <button type="button" className="card topic-card" onClick={() => setOpen(t)}>
               <span className="topic-card__icon" aria-hidden>
-                {t.icon}
+                <Icon svg={t.icon} />
               </span>
               <span className="topic-card__title">{t.title}</span>
               <span className="muted small">{t.summary}</span>
@@ -95,7 +96,7 @@ function Learn({ navigate, initialTopic = null }: { navigate: Navigate; initialT
           </li>
         ))}
       </ul>
-      <Card title="🚨 Síntomas en vuelo: qué pueden ser y qué hacer">
+      <Card title={<><Icon svg={Siren} /> Síntomas en vuelo: qué pueden ser y qué hacer</>}>
         <div className="table-wrap">
           <table className="table symptoms">
             <thead>
@@ -135,7 +136,7 @@ function TopicView({ topic, onBack, onOpen, navigate }: { topic: Topic; onBack: 
       </button>
       <header className="topic__head">
         <span className="topic__icon" aria-hidden>
-          {topic.icon}
+          <Icon svg={topic.icon} />
         </span>
         <div>
           <h2>{topic.title}</h2>
@@ -207,10 +208,10 @@ function TopicView({ topic, onBack, onOpen, navigate }: { topic: Topic; onBack: 
       )}
       <div className="toolbar topic__nav">
         <button type="button" className="btn btn--ghost btn--sm" onClick={() => navigate({ name: "theory" })}>
-          📚 Practicar preguntas (AGK)
+          <Icon svg={Library} /> Practicar preguntas (AGK)
         </button>
         <button type="button" className="btn btn--primary btn--sm" onClick={() => onOpen(next)}>
-          {next.icon} {next.title} →
+          <Icon svg={next.icon} /> {next.title} <Icon svg={ArrowRight} />
         </button>
       </div>
     </article>
@@ -220,9 +221,9 @@ function TopicView({ topic, onBack, onOpen, navigate }: { topic: Topic; onBack: 
 // ---------- Tu avión ----------
 
 const SEVERITY: Record<SquawkSeverity, { label: string; icon: string }> = {
-  info: { label: "Para revisar", icon: "📝" },
-  limiting: { label: "Limitación", icon: "⚠️" },
-  grounding: { label: "No apto para volar", icon: "⛔" },
+  info: { label: "Para revisar", icon: NotebookPen },
+  limiting: { label: "Limitación", icon: TriangleAlert },
+  grounding: { label: "No apto para volar", icon: Ban },
 };
 
 function YourAircraft({ onLearn }: { onLearn: (topic: string) => void }) {
@@ -234,7 +235,7 @@ function YourAircraft({ onLearn }: { onLearn: (topic: string) => void }) {
   if (aircraft.error) return <ErrorBox message={aircraft.error} onRetry={aircraft.reload} />;
   if (!ac)
     return (
-      <Empty icon="🛩️" title="Añade primero tu avión en Flota">
+      <Empty icon={Plane} title="Añade primero tu avión en Flota">
         Después podrás llevar sus horas, el mantenimiento y las incidencias que encuentres en el prevuelo.
       </Empty>
     );
@@ -292,7 +293,7 @@ function AircraftPanel({ aircraft, onLearn }: { aircraft: Aircraft; onLearn: (to
           <div className={`stat stat--${s.check.status}`}>
             <span className="stat__label">Estado</span>
             <span className="stat__value stat__value--sm">
-              {s.check.status === "go" ? "🟢 Apto" : s.check.status === "marginal" ? "🟡 Revisar" : "🔴 No apto"}
+              {s.check.status === "go" ? <><Icon svg={CircleCheck} /> Apto</> : s.check.status === "marginal" ? <><Icon svg={TriangleAlert} /> Revisar</> : <><Icon svg={OctagonAlert} /> No apto</>}
             </span>
           </div>
         )}
@@ -320,14 +321,14 @@ function AircraftPanel({ aircraft, onLearn }: { aircraft: Aircraft; onLearn: (to
             <li key={q.id} className="squawk-row">
               <button type="button" className={`list-row squawk squawk--${q.severity}`} onClick={() => setEditingSquawk(q)}>
                 <span>
-                  {SEVERITY[q.severity].icon} <strong>{q.description}</strong>
+                  <Icon svg={SEVERITY[q.severity].icon} /> <strong>{q.description}</strong>
                 </span>
                 <span className="muted small">
                   {SEVERITY[q.severity].label} · {fmtDate(q.reported_on)}
                 </span>
               </button>
               <button type="button" className="btn btn--ghost btn--sm" onClick={() => setResolving(q)}>
-                ✓ Resolver
+                <Icon svg={Check} /> Resolver
               </button>
             </li>
           ))}
@@ -339,11 +340,11 @@ function AircraftPanel({ aircraft, onLearn }: { aircraft: Aircraft; onLearn: (to
               {closed.map((q) => (
                 <li key={q.id}>
                   <button type="button" className="list-row" onClick={() => setEditingSquawk(q)}>
-                    <span>✓ {q.description}</span>
+                    <span><Icon svg={Check} /> {q.description}</span>
                     <span className="muted small">
                       {fmtDate(q.resolved_on)}
                       {q.resolution && ` · ${q.resolution}`}
-                      {q.service_id && " · 🔧 con intervención"}
+                      {q.service_id && <> · <Icon svg={Wrench} /> con intervención</>}
                     </span>
                   </button>
                 </li>
@@ -365,7 +366,7 @@ function AircraftPanel({ aircraft, onLearn }: { aircraft: Aircraft; onLearn: (to
               <li key={r.id}>
                 <button type="button" className={`list-row run-row${r.failed ? " run-row--failed" : ""}`} onClick={() => setOpenRun(r)}>
                   <span>
-                    {r.failed ? "⚠" : "✓"} <strong>{r.checklist_name}</strong>
+                    <Icon svg={r.failed ? TriangleAlert : Check} /> <strong>{r.checklist_name}</strong>
                   </span>
                   <span className="muted small">
                     {new Date(r.run_at + "Z").toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })}
@@ -439,7 +440,7 @@ function AircraftPanel({ aircraft, onLearn }: { aircraft: Aircraft; onLearn: (to
                 <li key={r.id}>
                   <button type="button" className="list-row service-row" onClick={() => setEditingService(r)}>
                     <span>
-                      🔧 <strong>{r.title}</strong>
+                      <Icon svg={Wrench} /> <strong>{r.title}</strong>
                       {r.parts && <span className="muted small"> · {r.parts}</span>}
                     </span>
                     <span className="muted small">
@@ -556,7 +557,7 @@ function AircraftPanel({ aircraft, onLearn }: { aircraft: Aircraft; onLearn: (to
             {openRun.results.map((r, i) => (
               <li key={i} className={`run-result run-result--${r.ok === false ? "fail" : r.ok ? "ok" : "skip"}`}>
                 <span>
-                  {r.ok === false ? "✗" : r.ok ? "✓" : "–"} {r.label}
+                  <Icon svg={r.ok === false ? X : r.ok ? Check : CircleMinus} /> {r.label}
                   {r.check && <span className="muted small"> · {r.check}</span>}
                 </span>
                 {r.note && <span className="small">{r.note}</span>}
@@ -659,7 +660,7 @@ function SquawkForm({ aircraftId, squawk, onDone }: { aircraftId: number; squawk
         {(Object.keys(SEVERITY) as SquawkSeverity[]).map((k) => (
           <label key={k} className={`role-picker__opt${form.severity === k ? " is-active" : ""}`}>
             <input type="radio" name="severity" checked={form.severity === k} onChange={() => set("severity", k)} />
-            {SEVERITY[k].icon} {SEVERITY[k].label}
+            <Icon svg={SEVERITY[k].icon} /> {SEVERITY[k].label}
           </label>
         ))}
       </fieldset>
@@ -768,7 +769,7 @@ function DoneForm({ item, onDone }: { item: MaintenanceItem; onDone: () => void 
       {record && <ServiceExtraFields value={extra} onChange={setExtra} />}
       <div className="form-actions">
         <button type="submit" className="btn btn--primary" disabled={state.status === "loading"}>
-          ✓ Hecho hoy
+          <Icon svg={Check} /> Hecho hoy
         </button>
       </div>
       <FormStatus state={state} />
@@ -803,7 +804,7 @@ function ResolveForm({ squawk, onDone }: { squawk: Squawk; onDone: () => void })
       {record && <ServiceExtraFields value={extra} onChange={setExtra} />}
       <div className="form-actions">
         <button type="submit" className="btn btn--primary" disabled={state.status === "loading"}>
-          ✓ Resolver
+          <Icon svg={Check} /> Resolver
         </button>
       </div>
       <FormStatus state={state} />
@@ -920,7 +921,7 @@ function PlanForm({ aircraftId, onDone }: { aircraftId: number; onDone: () => vo
         con la escuela.
       </p>
       {missing.length === 0 ? (
-        <p className="doc-alert doc-alert--ok">✓ Ya tienes todas las tareas del plan.</p>
+        <p className="doc-alert doc-alert--ok"><Icon svg={Check} /> Ya tienes todas las tareas del plan.</p>
       ) : (
         <ul className="plain-list">
           {missing.map((i) => (
@@ -982,7 +983,7 @@ function MaintList({ items, onEdit, onDone }: { items: MaintenanceItem[]; onEdit
               Editar
             </button>
             <button type="button" className="btn btn--ghost btn--sm" onClick={() => onDone(m)}>
-              {m.kind === "life" ? "↻ Sustituido hoy" : "✓ Hecho hoy"}
+              {m.kind === "life" ? <><Icon svg={RotateCw} /> Sustituido hoy</> : <><Icon svg={Check} /> Hecho hoy</>}
             </button>
           </div>
         </li>

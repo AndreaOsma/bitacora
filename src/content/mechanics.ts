@@ -1,3 +1,4 @@
+import { Battery, Compass, Construction, Droplets, Fuel, Joystick, Parachute, RadioTower, Settings, Snowflake, Thermometer, Tornado, Tyre, Wrench, Zap } from "../vendor/icons";
 /**
  * Contenido de "Mecánica → Aprende". Conocimiento general de la aeronave para el curso
  * ULM (materia AGK del teórico). Deliberadamente sin cifras que dependan del modelo:
@@ -20,7 +21,7 @@ export type Topic = {
 export const TOPICS: Topic[] = [
   {
     id: "four-stroke",
-    icon: "⚙️",
+    icon: Settings,
     title: "El motor de 4 tiempos",
     summary: "Admisión, compresión, explosión y escape: cómo sale la potencia.",
     interactive: "fourstroke",
@@ -38,7 +39,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: "rotax",
-    icon: "🔧",
+    icon: Wrench,
     title: "El Rotax 912",
     summary: "El motor de la mayoría de los ULM: bóxer, refrigeración mixta y doble encendido.",
     body: [
@@ -65,7 +66,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: "oil",
-    icon: "🛢️",
+    icon: Droplets,
     title: "Lubricación y aceite",
     summary: "El aceite lubrica, refrigera, limpia y sella. Su presión es vital.",
     body: [
@@ -84,7 +85,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: "cooling",
-    icon: "🌡️",
+    icon: Thermometer,
     title: "Refrigeración",
     summary: "Aire y líquido para mantener culatas y cilindros dentro de límites.",
     body: [
@@ -100,7 +101,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: "fuel",
-    icon: "⛽",
+    icon: Fuel,
     title: "Combustible",
     summary: "Depósitos, ventilación, filtros, bombas y drenajes.",
     body: [
@@ -121,7 +122,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: "carb-ice",
-    icon: "🧊",
+    icon: Snowflake,
     title: "Carburador y hielo",
     summary: "Puede formarse hielo en el carburador incluso con temperaturas suaves.",
     interactive: "carbice",
@@ -140,7 +141,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: "ignition",
-    icon: "⚡",
+    icon: Zap,
     title: "Encendido",
     summary: "Dos circuitos independientes y dos bujías por cilindro: redundancia.",
     interactive: "ignition",
@@ -159,7 +160,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: "propeller",
-    icon: "🌀",
+    icon: Tornado,
     title: "Hélice",
     summary: "Convierte la potencia del motor en tracción. Y produce efectos secundarios.",
     body: [
@@ -175,7 +176,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: "electrical",
-    icon: "🔋",
+    icon: Battery,
     title: "Sistema eléctrico",
     summary: "Generador, regulador, batería, master y protecciones.",
     body: [
@@ -192,7 +193,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: "pitot-static",
-    icon: "🧭",
+    icon: Compass,
     title: "Instrumentos: pitot y estática",
     summary: "Anemómetro, altímetro y variómetro. Qué pasa si se tapan las tomas.",
     interactive: "pitot",
@@ -210,7 +211,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: "engine-instruments",
-    icon: "📟",
+    icon: RadioTower,
     title: "Instrumentos de motor",
     summary: "Rpm, aceite, temperaturas, combustible y horas.",
     body: [
@@ -227,7 +228,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: "controls",
-    icon: "🕹️",
+    icon: Joystick,
     title: "Mandos de vuelo",
     summary: "Alerones, profundidad, timón, compensador y flaps.",
     body: [
@@ -245,7 +246,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: "landing-gear",
-    icon: "🛞",
+    icon: Tyre,
     title: "Tren de aterrizaje y frenos",
     summary: "Triciclo o patín de cola, amortiguación y frenos.",
     body: [
@@ -257,7 +258,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: "parachute",
-    icon: "🪂",
+    icon: Parachute,
     title: "Paracaídas balístico",
     summary: "Baja todo el avión colgando de un paracaídas. Su pasador salva vidas en tierra.",
     body: [
@@ -272,7 +273,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: "airframe",
-    icon: "🏗️",
+    icon: Construction,
     title: "Célula y estructura",
     summary: "Tubo y tela, composite o metal: qué buscar en el prevuelo.",
     body: [
@@ -287,7 +288,7 @@ export const TOPICS: Topic[] = [
   },
   {
     id: "density-altitude",
-    icon: "🌡️",
+    icon: Thermometer,
     title: "Altitud de densidad",
     summary: "Calor, altura y presión baja: el avión rinde como si el campo estuviera más alto.",
     interactive: "density",

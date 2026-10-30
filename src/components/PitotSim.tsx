@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { pitotStatic, type Maneuver } from "../lib/pitot";
+import { Check, Icon, TriangleAlert } from "../vendor/icons";
 
 const MANEUVERS: { id: Maneuver; label: string }[] = [
   { id: "climb", label: "Subiendo" },
@@ -45,7 +46,7 @@ export function PitotSim() {
               <strong>{row.name}</strong>
               <span className="muted small">{row.sub}</span>
               <span className="pitot-sim__value">
-                <span aria-hidden>{row.reading.ok ? "✓" : "⚠"}</span> {row.reading.value}
+                <Icon svg={row.reading.ok ? Check : TriangleAlert} /> {row.reading.value}
               </span>
             </div>
             <p className="small">{row.reading.why}</p>

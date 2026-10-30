@@ -26,6 +26,9 @@ MAX_TRACK_POINTS = 1500
 
 # Fuentes externas (solo lectura, sin credenciales).
 AVIATION_WEATHER_URL = os.getenv("BITACORA_AWC_URL", "https://aviationweather.gov/api/data")
+# Previsión por hora para los próximos 7 días (Open-Meteo, gratis y sin clave).
+# AVIATION_WEATHER_URL ya es el de los METAR/TAF, así que esta lleva otro nombre.
+OPEN_METEO_URL = os.getenv("BITACORA_OPEN_METEO_URL", "https://api.open-meteo.com/v1/forecast")
 OURAIRPORTS_CSV_URL = os.getenv(
     "BITACORA_OURAIRPORTS_URL", "https://davidmegginson.github.io/ourairports-data/airports.csv"
 )
@@ -35,9 +38,10 @@ OURAIRPORTS_COUNTRIES = {
 }
 EXTERNAL_TIMEOUT_S = 10.0
 
-# Avisos por ntfy (opcional). Sin BITACORA_NTFY_URL quedan desactivados.
-# Autenticación: BITACORA_NTFY_TOKEN (token de acceso "tk_…") o BITACORA_NTFY_AUTH_FILE
-# (fichero "usuario:contraseña", p. ej. un secreto montado en solo lectura).
+# Avisos por ntfy (opcional): el servidor se pone en Ajustes → Avisos o, para toda la instalación,
+# con BITACORA_NTFY_URL (lo de Ajustes manda). Autenticación de la instalación: BITACORA_NTFY_TOKEN
+# (token de acceso "tk_…") o BITACORA_NTFY_AUTH_FILE (fichero "usuario:contraseña", p. ej. un
+# secreto montado en solo lectura); la de Ajustes se guarda aparte (scheduler.NTFY_TOKEN_KEY).
 NTFY_URL = os.getenv("BITACORA_NTFY_URL", "").strip()
 NTFY_TOKEN = os.getenv("BITACORA_NTFY_TOKEN", "").strip()
 NTFY_AUTH_FILE = os.getenv("BITACORA_NTFY_AUTH_FILE", "").strip()

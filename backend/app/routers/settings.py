@@ -10,6 +10,7 @@ from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import Response
+from pydantic import BaseModel, Field
 from sqlalchemy import Date, DateTime
 from sqlalchemy.orm import Session
 
@@ -33,8 +34,10 @@ BUNDLE_TABLES = [
     models.Document,
     models.TheorySubject,
     models.TheoryQuestion,
+    models.TheoryTopic,
     models.Checklist,
     models.Expense,
+    models.FlightDay,
     models.MaintenanceItem,
     models.ServiceRecord,
     models.Squawk,
@@ -66,12 +69,20 @@ def _row_to_dict(row) -> dict:
     return out
 
 
+def _bundle_rows(db: Session, model):
+    """Las filas que viajan en la copia: todas menos los secretos (el token de ntfy)."""
+    q = db.query(model)
+    if model is models.Setting:
+        q = q.filter(models.Setting.key.notin_(scheduler.SECRET_KEYS))
+    return q.all()
+
+
 def export_bundle(db: Session) -> dict:
     return {
         "app": "bitacora",
         "version": BUNDLE_VERSION,
         "exported_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z",
-        "tables": {m.__tablename__: [_row_to_dict(r) for r in db.query(m).all()] for m in BUNDLE_TABLES},
+        "tables": {m.__tablename__: [_row_to_dict(r) for r in _bundle_rows(db, m)] for m in BUNDLE_TABLES},
     }
 
 
@@ -83,7 +94,9 @@ def import_bundle_replace(db: Session, bundle: dict) -> None:
         raise HTTPException(status_code=422, detail="Copia sin tablas")
     try:
         for model in reversed(BUNDLE_TABLES):
-            db.query(model).delete()
+            # Los secretos no van en la copia: se quedan los de esta instalación.
+            q = db.query(model).filter(models.Setting.key.notin_(scheduler.SECRET_KEYS)) if model is models.Setting else db.query(model)
+            q.delete(synchronize_session=False)
         for model in BUNDLE_TABLES:
             columns = {c.name: c for c in model.__table__.columns}
             for raw in tables.get(model.__tablename__, []):
@@ -137,8 +150,21 @@ async def restore_backup(file: UploadFile = File(...), db: Session = Depends(get
 # ---------- Avisos ----------
 
 @router.get("/notifications/status")
-def notifications_status():
-    return {"configured": scheduler.ntfy_configured(), "server": config.NTFY_URL or None}
+def notifications_status(db: Session = Depends(get_db)):
+    """Qué servidor se usa. El de la instalación no se enseña: solo se dice que lo hay."""
+    own = load_settings(db).notifications.server.strip()
+    return {"configured": scheduler.ntfy_configured(db), "server": own or None, "installation_default": bool(config.NTFY_URL),
+            "has_token": bool(scheduler.ntfy_token(db))}
+
+
+class NtfyTokenIn(BaseModel):
+    token: str = Field(default="", max_length=500)
+
+
+@router.put("/notifications/token", status_code=204)
+def notifications_token(payload: NtfyTokenIn, db: Session = Depends(get_db)):
+    """Guarda (o borra, si va vacío) el token de tu servidor ntfy. Nunca se devuelve."""
+    scheduler.set_ntfy_token(db, payload.token.strip())
 
 
 @router.get("/notifications/preview")
@@ -151,7 +177,7 @@ def notifications_test(db: Session = Depends(get_db)):
     topic = load_settings(db).notifications.topic
     lines = scheduler.build_digest(db, date.today()) or ["Todo en orden: nada pendiente hoy."]
     try:
-        scheduler.send_ntfy(topic, "Bitácora · prueba", "\n".join(lines))
+        scheduler.send_ntfy(db, topic, "Bitácora · prueba", "\n".join(lines))
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc))
     except Exception:

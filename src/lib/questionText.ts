@@ -20,7 +20,7 @@ export type ParsedQuestion = {
 
 const Q_START = /^\s*(?:pregunta\s*)?(\d{1,4})\s*[.)\-:]\s+(.+)$/i;
 const OPTION = /^\s*([a-fA-F])\s*[).\-:]\s*(.+)$/;
-const MARK = /\s*(?:\*|\(x\)|\[x\]|✓|✔)\s*$/i;
+const MARK = /\s*(?:\*|\(x\)|\[x\]|\u2713|\u2714)\s*$/i; // ✓ y ✔ que traen los temarios importados
 
 export function parseQuestionText(text: string): ParsedQuestion[] {
   const out: ParsedQuestion[] = [];

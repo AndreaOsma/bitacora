@@ -78,6 +78,8 @@ class Aircraft(Base):
     # Forma del avión para el modelo 3D.
     wing_position = Column(String(8), nullable=False, default="high")  # high | low
     gear_type = Column(String(12), nullable=False, default="tricycle")  # tricycle | taildragger
+    # Lo que cobra la escuela/club por hora de este avión: cada vuelo crea su gasto solo.
+    hourly_rate_eur = Column(Float, nullable=True)
     created_at = Column(DateTime, nullable=False, default=_now)
 
 
@@ -127,6 +129,8 @@ class Flight(Base):
     track_max_alt_m = Column(Float, nullable=True)
     # Lecturas de motor opcionales ({"drop_a": 80, "oil_temp": 95, …}; ver engine.PARAMS).
     engine_data = Column(JSON, nullable=True)
+    # Coste del vuelo: None = precio/hora del avión × duración; un importe fijo; 0 = sin gasto (bono…).
+    cost_eur = Column(Float, nullable=True)
     created_at = Column(DateTime, nullable=False, default=_now)
 
     aircraft = relationship("Aircraft")
@@ -190,6 +194,14 @@ class Document(Base):
     aircraft_id = Column(Integer, ForeignKey("aircraft.id", ondelete="SET NULL"), nullable=True)
 
 
+class FlightDay(Base):
+    """Día marcado como "vuelo previsto" (para avisar la víspera si el tiempo pinta mal)."""
+    __tablename__ = "flight_days"
+
+    id = Column(Integer, primary_key=True)
+    date = Column(Date, nullable=False, unique=True)
+
+
 class TheorySubject(Base):
     __tablename__ = "theory_subjects"
 
@@ -222,6 +234,22 @@ class TheoryQuestion(Base):
     created_at = Column(DateTime, nullable=False, default=_now)
 
 
+class TheoryTopic(Base):
+    """Un tema del temario de una materia, para leer antes de su test (Markdown). Lo escribe o
+    importa cada piloto: la app no trae temario propio."""
+
+    __tablename__ = "theory_topics"
+
+    id = Column(Integer, primary_key=True)
+    subject_id = Column(Integer, ForeignKey("theory_subjects.id", ondelete="CASCADE"), nullable=False)
+    position = Column(Integer, nullable=False, default=0)
+    title = Column(String(160), nullable=False)
+    body = Column(Text, nullable=False, default="")
+    source = Column(String(160), nullable=False, default="")
+    read_on = Column(Date, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=_now)
+
+
 class Checklist(Base):
     __tablename__ = "checklists"
 
@@ -245,6 +273,8 @@ class Expense(Base):
     # Horas compradas (bonos) o voladas que cubre el gasto, para el coste por hora.
     minutes = Column(Integer, nullable=True)
     notes = Column(Text, nullable=False, default="")
+    # Gasto creado por un vuelo (coste de la hora): se actualiza y se borra con él.
+    flight_id = Column(Integer, ForeignKey("flights.id", ondelete="CASCADE"), nullable=True, index=True)
 
 
 class MaintenanceItem(Base):

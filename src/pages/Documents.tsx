@@ -2,16 +2,17 @@ import { useState } from "react";
 import { api, downloadUrl, type Doc, type DocIn, type DocKind } from "../api";
 import { DOC_KIND_LABEL, fmtDate } from "../format";
 import { ConfirmDelete, Empty, ErrorBox, Field, FormStatus, Loading, Modal, PageHeader, useLoad, useSubmit, useUiMode } from "../ui";
+import { Ban, Check, FileText, Hourglass, Icon, IdCard, NotebookPen, Plane, Radio, School, Shield, Stethoscope } from "../vendor/icons";
 
 const KIND_ICON: Record<DocKind, string> = {
-  medical: "🩺",
-  license: "🪪",
-  radio: "📻",
-  theory_exam: "📝",
-  insurance: "🛡️",
-  aircraft: "🛩️",
-  school: "🏫",
-  other: "📄",
+  medical: Stethoscope,
+  license: IdCard,
+  radio: Radio,
+  theory_exam: NotebookPen,
+  insurance: Shield,
+  aircraft: Plane,
+  school: School,
+  other: FileText,
 };
 
 export function Documents() {
@@ -38,7 +39,7 @@ export function Documents() {
       {docs.loading && !docs.data && <Loading />}
       {docs.error && <ErrorBox message={docs.error} onRetry={docs.reload} />}
       {docs.data?.length === 0 && (
-        <Empty icon="🪪" title="Nada registrado aún">
+        <Empty icon={IdCard} title="Nada registrado aún">
           Empieza por el certificado médico (requisitos LAPL), la autorización de alumno de tu escuela y el seguro.
         </Empty>
       )}
@@ -47,7 +48,7 @@ export function Documents() {
           <li key={d.id}>
             <button type="button" className={`card doc-card doc-card--${d.status}`} onClick={() => setEditing(d)}>
               <span className="doc-card__icon" aria-hidden>
-                {KIND_ICON[d.kind]}
+                <Icon svg={KIND_ICON[d.kind]} />
               </span>
               <span className="doc-card__body">
                 <strong>{d.title}</strong>
@@ -58,9 +59,9 @@ export function Documents() {
               </span>
               <span className="doc-card__status">
                 {d.status === "none" && <span className="muted small">Sin caducidad</span>}
-                {d.status === "ok" && <span className="small">✓ hasta {fmtDate(d.expires_on)}</span>}
-                {d.status === "warning" && <span className="small text-warn">⏳ {d.days_left} días</span>}
-                {d.status === "expired" && <span className="small text-crit">⛔ caducado</span>}
+                {d.status === "ok" && <span className="small"><Icon svg={Check} /> hasta {fmtDate(d.expires_on)}</span>}
+                {d.status === "warning" && <span className="small text-warn"><Icon svg={Hourglass} /> {d.days_left} días</span>}
+                {d.status === "expired" && <span className="small text-crit"><Icon svg={Ban} /> caducado</span>}
               </span>
             </button>
           </li>
