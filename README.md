@@ -262,4 +262,4 @@ Bitácora es gratis. Si te ayuda en tu curso, puedes apoyarla en [GitHub Sponsor
 | Seguridad | [SECURITY.md](SECURITY.md) — avisos privados por GitHub |
 | Patrocinio | [GitHub Sponsors](https://github.com/sponsors/AndreaOsma) |
 
-© 2026 [Andrea Osma Rafael](https://andreaosma.com)
+© 2026 [Andrea Osma](https://andreaosma.com)
